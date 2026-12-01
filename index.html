@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1018">
+  <meta name="description" content="Portfolio de Noa Moulaoui, étudiant en BTS SIO SISR, administration systèmes et réseaux, avec un projet professionnel orienté cybersécurité.">
+  <title>Noa Moulaoui — Portfolio SISR</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="Accueil — Noa Moulaoui">
+      <span class="brand-mark">NM</span><span>Noa Moulaoui<span class="brand-sub">SISR · Systèmes & réseaux</span></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+    <nav id="navigation" class="site-nav" aria-label="Navigation principale">
+      <a class="active" aria-current="page" href="index.html">Accueil</a>
+      <a href="experiences.html">Réalisations</a>
+      <a href="travaux.html">Travaux & TP</a>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot"></span> Portfolio professionnel · BTS SIO SISR</p>
+        <h1>Construire des infrastructures <span class="text-accent">fiables.</span><br>Les faire évoluer en sécurité.</h1>
+        <p class="hero-lead">Je m’appelle Noa Moulaoui. Je me forme à l’administration des systèmes et des réseaux, avec un objectif : poursuivre mon parcours vers la cybersécurité.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="travaux.html">Découvrir mes TP <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="experiences.html">Voir le tableau des réalisations</a>
+        </div>
+        <div class="hero-meta"><span>Formation <strong>BTS SIO · option SISR</strong></span><span>Centre <strong>CFAI</strong></span></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration d'une infrastructure réseau">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="terminal">
+          <div class="terminal-bar"><i></i><i></i><i></i><span>infra-status</span></div>
+          <div class="terminal-body">
+            <p><span class="term-muted">01 /</span> systèmes <b>●</b></p>
+            <p><span class="term-muted">02 /</span> réseaux <b>●</b></p>
+            <p><span class="term-muted">03 /</span> sécurité <b>●</b></p>
+            <div class="term-line"></div>
+            <p class="term-prompt"><span>&gt;</span> apprendre, tester, documenter<span class="cursor">_</span></p>
+          </div>
+        </div>
+        <span class="art-tag tag-top">LINUX / WINDOWS</span><span class="art-tag tag-bottom">RÉSEAU · CYBER</span>
+      </div>
+    </section>
+
+    <section class="wrap section-block">
+      <div class="section-heading">
+        <div><p class="eyebrow">Mon terrain de jeu</p><h2>Du concret, de bout en bout.</h2></div>
+        <p>Des bases réseau à l’exploitation des serveurs, je documente les étapes, les choix et les vérifications de chaque réalisation.</p>
+      </div>
+      <div class="focus-grid">
+        <article class="focus-card"><span class="card-icon">01</span><p class="card-kicker">INFRASTRUCTURE</p><h3>Administrer</h3><p>Linux, Windows Server, Active Directory, virtualisation et services d’infrastructure.</p></article>
+        <article class="focus-card"><span class="card-icon">02</span><p class="card-kicker">CONNECTIVITÉ</p><h3>Interconnecter</h3><p>Adressage, VLAN, routage, DHCP, DNS, filtrage et diagnostic réseau.</p></article>
+        <article class="focus-card"><span class="card-icon">03</span><p class="card-kicker">RÉSILIENCE</p><h3>Sécuriser</h3><p>Sauvegardes, contrôle des accès, mises à jour et démarche de veille cyber.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap section-block feature-section">
+      <div class="feature-copy"><p class="eyebrow">Sélection de travaux</p><h2>Des TP expliqués<br>étape par étape.</h2><p>Chaque fiche présente le contexte, la démarche suivie, les contrôles réalisés et les compétences mobilisées, à partir de mes notes de cours.</p><a class="text-link" href="travaux.html">Explorer les fiches de TP <span aria-hidden="true">→</span></a></div>
+      <div class="project-stack">
+        <a class="project-row" href="tp/active-directory.html"><span class="project-number">01</span><span><b>Active Directory & GPO</b><small>Windows Server · DHCP · DNS</small></span><span class="project-arrow">↗</span></a>
+        <a class="project-row" href="tp/vlan-reseau.html"><span class="project-number">02</span><span><b>Segmentation d’un réseau</b><small>VLAN · routage · plan IP</small></span><span class="project-arrow">↗</span></a>
+        <a class="project-row" href="tp/web-nfs.html"><span class="project-number">03</span><span><b>Services Web & NFS</b><small>Apache · PHP · partage réseau</small></span><span class="project-arrow">↗</span></a>
+      </div>
+    </section>
+
+    <section class="wrap callout">
+      <div><p class="eyebrow">Prochaine étape</p><h2>Un parcours orienté cybersécurité.</h2><p>Continuer à consolider mes compétences en administration et en réseaux, puis les approfondir dans un environnement professionnel lié à la sécurité informatique.</p></div>
+      <a class="button button-primary" href="experiences.html">Parcours & réalisations <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="footer-brand" href="index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer>
+</body>
+</html>
