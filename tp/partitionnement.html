@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guide pas à pas pour repérer un disque Linux, créer une partition, la formater en XFS et la monter de façon persistante.">
+  <title>Partitionnement Linux — Noa Moulaoui</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/style.css"><script src="../assets/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header"><a class="brand" href="../index.html"><span class="brand-mark">NM</span><span>Noa Moulaoui<span class="brand-sub">SISR · Systèmes & réseaux</span></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation" class="site-nav" aria-label="Navigation principale"><a href="../index.html">Accueil</a><a href="../experiences.html">Réalisations</a><a class="active" aria-current="page" href="../travaux.html">Travaux & TP</a></nav></header>
+  <main id="contenu" class="wrap article-layout"><article class="article">
+    <a class="back-link" href="../travaux.html">← Tous les travaux pratiques</a>
+    <p class="eyebrow">TP 06 · Linux · Stockage</p>
+    <h1>Préparer un disque.<br><span class="text-accent">Monter une partition.</span></h1>
+    <p class="article-intro">Procédure complète du repérage du disque jusqu’au montage persistant : table de partitions, système de fichiers XFS, point de montage et contrôle après redémarrage.</p>
+    <div class="article-meta"><span>Environnement</span><b>Debian · disque de laboratoire vierge</b><span>Outils</span><b>lsblk · fdisk · mkfs.xfs · mount</b></div>
+
+    <section class="article-section"><h2>Comprendre les couches du stockage</h2>
+      <p>Un disque fournit des blocs. Une table de partitions découpe le disque, un système de fichiers organise les données d’une partition, puis le montage rend ces données accessibles dans l’arborescence Linux.</p>
+      <figure class="guide-figure"><img src="../assets/images/partition-storage-map.png" alt="Schéma des couches de stockage : blocs, partition, système de fichiers et fichiers"><figcaption>Schéma de cours : les données passent du périphérique au système de fichiers, puis au point de montage.</figcaption></figure>
+    </section>
+
+    <aside class="notice"><b>Attention : risque de perte de données.</b> Ne lancez jamais fdisk, mkfs ou une commande de formatage sur un disque système ou un disque contenant des fichiers à conserver. Le TP original montre <code>/dev/vda</code> déjà utilisé par Debian ; pour reproduire la procédure, ajoutez un disque virtuel vierge et identifiez-le d’abord. Dans les exemples ci-dessous, ce disque est <code>/dev/vdb</code> : vérifiez votre propre sortie avant chaque commande.</aside>
+
+    <section class="article-section"><h2>1. Repérer le disque sans rien modifier</h2>
+      <ol class="steps">
+        <li><span class="step-number">01</span><div><h3>Afficher les disques et montages</h3><p>Connectez-vous à la VM de laboratoire et exécutez <code>lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS</code>. Repérez le disque vierge par sa taille et l’absence de partitions ou de points de montage ; n’inférez jamais son nom à partir d’un exemple.</p></div></li>
+        <li><span class="step-number">02</span><div><h3>Confirmer qu’il ne porte pas le système</h3><p>Complétez avec <code>findmnt</code> et <code>sudo fdisk -l</code>. Repérez les partitions montées sur <code>/</code>, <code>/boot</code> ou <code>/srv</code> : elles ne doivent pas être modifiées. Dans Proxmox ou VirtualBox, ajoutez un disque virtuel distinct si aucun disque vierge n’est disponible.</p></div></li>
+        <li><span class="step-number">03</span><div><h3>Conserver une preuve de l’état initial</h3><p>Notez le nom exact, la capacité et l’état initial du disque. La capture du TP ci-dessous illustre <code>lsblk</code>, mais les noms <code>vda</code> et <code>vda3</code> de la capture ne sont pas des valeurs à recopier.</p></div></li>
+      </ol>
+      <figure class="guide-figure"><img src="../assets/images/partition-lsblk-example.png" alt="Sortie lsblk d’une VM Debian montrant les disques et leurs points de montage"><figcaption>Capture du TP : lecture de l’arborescence des partitions avec lsblk. Le périphérique utilisé doit être vérifié sur votre VM.</figcaption></figure>
+    </section>
+
+    <section class="article-section"><h2>2. Créer une partition avec fdisk</h2>
+      <ol class="steps">
+        <li><span class="step-number">04</span><div><h3>Ouvrir fdisk sur le disque vierge</h3><p>Remplacez <code>/dev/vdb</code> par le disque vierge que vous avez identifié, puis lancez <code>sudo fdisk /dev/vdb</code>. Si fdisk indique que le disque est en cours d’utilisation ou qu’il contient déjà des partitions, quittez avec <code>q</code> et revérifiez : ne validez pas les modifications.</p></div></li>
+        <li><span class="step-number">05</span><div><h3>Créer une partition dans l’espace libre</h3><p>Dans fdisk, tapez <code>n</code> pour une nouvelle partition, acceptez le type et le numéro proposés si le disque est vierge, puis acceptez les secteurs de début et de fin par défaut pour utiliser l’espace libre. Tapez <code>p</code> pour contrôler la table avant écriture ; la partition doit être sur le bon disque et de la taille prévue.</p></div></li>
+        <li><span class="step-number">06</span><div><h3>Écrire la table uniquement après contrôle</h3><p>Si la table est correcte, tapez <code>w</code> pour l’écrire. Cette validation modifie le disque. La capture d’origine montre l’avertissement de fdisk lors d’un repartitionnement sur disque utilisé : cet avertissement est un signal d’arrêt, pas une étape à ignorer.</p></div></li>
+        <li><span class="step-number">07</span><div><h3>Faire relire la table au noyau</h3><p>Exécutez <code>sudo partprobe /dev/vdb</code>, puis <code>lsblk -f /dev/vdb</code>. Vérifiez que la nouvelle partition apparaît, par exemple <code>/dev/vdb1</code>. Si elle n’apparaît pas, ne tentez pas de formater un chemin supposé : diagnostiquez d’abord la table et l’état du noyau.</p></div></li>
+      </ol>
+      <figure class="guide-figure"><img src="../assets/images/partition-fdisk-warning.png" alt="Avertissement de fdisk indiquant que le disque est utilisé et que le repartitionner est risqué"><figcaption>Capture du TP : fdisk avertit que le disque est utilisé. Dans un exercice reproductible, sélectionnez plutôt un disque virtuel vierge dédié.</figcaption></figure>
+    </section>
+
+    <section class="article-section"><h2>3. Créer le système de fichiers et monter la partition</h2>
+      <ol class="steps">
+        <li><span class="step-number">08</span><div><h3>Formater la nouvelle partition en XFS</h3><p>Assurez-vous une dernière fois que <code>/dev/vdb1</code> est bien la partition vide créée à l’étape précédente. Lancez <code>sudo mkfs.xfs /dev/vdb1</code>. Le formatage détruit le contenu de la partition ciblée ; n’ajoutez pas l’option de forçage pour contourner un avertissement.</p></div></li>
+        <li><span class="step-number">09</span><div><h3>Créer le point de montage</h3><p>Créez le répertoire destiné à accueillir les fichiers avec <code>sudo mkdir -p /srv</code>. Si <code>/srv</code> contient déjà des données, le montage les masquera tant que la partition sera montée : inspectez et sauvegardez ce répertoire avant de continuer.</p></div></li>
+        <li><span class="step-number">10</span><div><h3>Monter et vérifier immédiatement</h3><p>Montez la partition avec <code>sudo mount /dev/vdb1 /srv</code>, puis contrôlez avec <code>findmnt /srv</code>, <code>df -hT /srv</code> et <code>lsblk -f</code>. Le type doit être XFS et la source doit correspondre à la nouvelle partition.</p></div></li>
+        <li><span class="step-number">11</span><div><h3>Tester les droits et l’écriture</h3><p>Pour un test d’administration, créez un fichier temporaire avec <code>sudo touch /srv/test-stockage</code>, vérifiez qu’il existe, puis supprimez uniquement ce fichier de test. Configurez ensuite le propriétaire et les permissions selon le service qui utilisera le volume ; évitez les permissions ouvertes à tous.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>Variante : utiliser LVM au lieu de formater directement la partition</h2>
+      <p>Les notes mentionnent aussi <code>lvcreate</code>. Cette commande crée un volume logique dans un groupe de volumes LVM ; ce n’est pas une commande qui crée une partition fdisk. Choisissez cette variante à la place des étapes de formatage direct ci-dessus et utilisez uniquement une partition vierge de disque de TP. Ne lancez pas <code>pvcreate</code> sur la partition déjà formatée dans le parcours précédent.</p>
+      <ol class="steps">
+        <li><span class="step-number">L1</span><div><h3>Initialiser la partition dédiée comme volume physique</h3><p>Après avoir confirmé le disque et la partition vierges, initialiser le périphérique prévu par le laboratoire : <code>sudo pvcreate /dev/vdb1</code>. Cette commande écrit des métadonnées LVM sur la partition ciblée ; elle ne doit pas viser une partition contenant un système de fichiers à conserver. Contrôler avec <code>sudo pvs</code>.</p></div></li>
+        <li><span class="step-number">L2</span><div><h3>Créer un groupe de volumes</h3><p>Créer un groupe qui rassemble l’espace du volume physique : <code>sudo vgcreate tp-vg /dev/vdb1</code>. Vérifier son espace libre avec <code>sudo vgs</code>. Le nom <code>tp-vg</code> est un exemple ; respecter le nom retenu dans la VM.</p></div></li>
+        <li><span class="step-number">L3</span><div><h3>Créer le volume logique</h3><p>Réserver une taille inférieure ou égale à l’espace libre disponible, par exemple : <code>sudo lvcreate -L 5G -n srv tp-vg</code>. Contrôler le nouveau volume avec <code>sudo lvs</code> ; son chemin sera <code>/dev/tp-vg/srv</code>.</p></div></li>
+        <li><span class="step-number">L4</span><div><h3>Formater et monter le volume logique</h3><p>Créer le système de fichiers sur le volume logique, puis le monter : <code>sudo mkfs.xfs /dev/tp-vg/srv</code>, <code>sudo mkdir -p /srv</code> et <code>sudo mount /dev/tp-vg/srv /srv</code>. Vérifier avec <code>findmnt /srv</code>, <code>df -hT /srv</code> et <code>sudo lvs</code>.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>4. Rendre le montage persistant</h2>
+      <ol class="steps">
+        <li><span class="step-number">12</span><div><h3>Récupérer l’identifiant UUID</h3><p>Affichez les identifiants avec <code>sudo blkid /dev/vdb1</code> pour le parcours direct ou <code>sudo blkid /dev/tp-vg/srv</code> pour la variante LVM, puis copiez l’UUID du système de fichiers. L’UUID identifie le stockage plus sûrement que le nom temporaire du périphérique.</p></div></li>
+        <li><span class="step-number">13</span><div><h3>Ajouter une entrée dans fstab</h3><p>Éditez <code>/etc/fstab</code> et ajoutez une seule entrée, en remplaçant le texte entre chevrons par l’UUID réel : <code>UUID=&lt;UUID_DE_LA_PARTITION&gt; /srv xfs defaults 0 0</code>. Vérifiez les espaces, le point de montage et le type XFS ; ne remplacez pas les autres lignes du fichier. Pour un point de montage volontairement optionnel, <code>nofail</code> peut être ajouté, mais ne le faites pas si le service doit impérativement démarrer avec ce volume.</p></div></li>
+        <li><span class="step-number">14</span><div><h3>Valider la configuration sans redémarrer</h3><p>Lancez <code>sudo findmnt --verify</code>, puis <code>sudo umount /srv</code> et <code>sudo mount -a</code>. Vérifiez de nouveau avec <code>findmnt /srv</code> et <code>df -hT /srv</code>. Si la commande échoue, corrigez fstab avant de redémarrer la VM.</p></div></li>
+        <li><span class="step-number">15</span><div><h3>Contrôler le montage au redémarrage</h3><p>Redémarrez uniquement la VM de TP après validation. À la reconnexion, contrôlez que <code>/srv</code> est monté depuis le bon UUID et que les données de test attendues sont accessibles.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>Résultat attendu et diagnostic</h2>
+      <ul class="check-list"><li>Le disque de travail est distinct du disque système et la partition apparaît dans <code>lsblk -f</code>.</li><li>La partition est formatée en XFS, montée sur <code>/srv</code> et visible dans <code>findmnt</code>.</li><li>L’entrée fstab utilise l’UUID réel et le montage survit à un redémarrage de la VM.</li><li>En cas de « target is busy », identifiez le processus avec <code>sudo lsof +f -- /srv</code> ou <code>sudo fuser -vm /srv</code> avant de démonter ; ne forcez pas le démontage à l’aveugle.</li></ul>
+    </section>
+    <section class="article-section learning"><h2>Ce que j’en retiens</h2><p>Le point critique n’est pas seulement de connaître fdisk ou mkfs : c’est de confirmer le périphérique ciblé avant chaque action destructive. Un montage par UUID et une validation de fstab évitent aussi de dépendre d’un nom de disque susceptible de changer.</p></section>
+    <p class="article-disclaimer">Les captures proviennent de notes pédagogiques. L’image fdisk illustre un disque en cours d’utilisation ; les étapes de ce guide sont adaptées à un disque virtuel vierge et isolé. Ne transposez pas les chemins ou tailles sans les vérifier.</p>
+    <a class="next-link" href="snapshot.html">TP suivant : snapshots LVM & sauvegarde <span>→</span></a>
+  </article></main>
+  <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer>
+</body>
+</html>

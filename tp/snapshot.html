@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guide pas à pas pour créer un snapshot LVM, le transférer sur un serveur de sauvegarde et restaurer le service.">
+  <title>Snapshot LVM & sauvegarde — Noa Moulaoui</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/style.css"><script src="../assets/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header"><a class="brand" href="../index.html"><span class="brand-mark">NM</span><span>Noa Moulaoui<span class="brand-sub">SISR · Systèmes & réseaux</span></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation" class="site-nav" aria-label="Navigation principale"><a href="../index.html">Accueil</a><a href="../experiences.html">Réalisations</a><a class="active" aria-current="page" href="../travaux.html">Travaux & TP</a></nav></header>
+  <main id="contenu" class="wrap article-layout"><article class="article">
+    <a class="back-link" href="../travaux.html">← Tous les travaux pratiques</a>
+    <p class="eyebrow">TP 07 · Linux · Sauvegarde</p>
+    <h1>Snapshot LVM.<br><span class="text-accent">Copier et restaurer.</span></h1>
+    <p class="article-intro">Procédure détaillée pour protéger le volume logique d’un service Java : préparer la cohérence applicative, créer le snapshot, l’envoyer vers une machine de sauvegarde et restaurer un état contrôlé.</p>
+    <div class="article-meta"><span>Environnement</span><b>Debian · LVM · service Java</b><span>Outils</span><b>lvs · lvcreate · SSH · dd · lvconvert</b></div>
+
+    <aside class="notice"><b>À faire uniquement en laboratoire et après validation des chemins.</b> Un snapshot LVM n’est pas une copie indépendante : une panne du disque ou du groupe de volumes peut le détruire avec les données source. Une restauration ou un <code>dd of=...</code> peut écraser un volume entier. Vérifiez le nom du volume, le point de montage et la destination sur les deux serveurs avant toute commande d’écriture. Les adresses, noms de machines et clés réels sont volontairement remplacés par des paramètres à adapter.</aside>
+
+    <section class="article-section"><h2>1. Comprendre le montage</h2>
+      <p>Le volume logique de l’exercice héberge les données du service sous <code>/srv</code>. Le snapshot conserve un état logique du volume à un instant donné ; il consomme de l’espace à mesure que le volume d’origine change. Le transfert SSH place une copie sur un autre serveur et constitue la séparation nécessaire face à une panne du disque de production.</p>
+      <div class="diagram"><span>Serveur de production</span><i>LV du service · snapshot LVM</i><b>→</b><span>Serveur de sauvegarde</span><i>Image de volume stockée à part</i></div>
+      <p>Dans les exemples, le groupe logique est <code>debian-vg</code>, le volume source <code>srv-mc</code> et le point de montage <code>/srv</code>. Confirmez ces trois valeurs sur votre propre VM avant de continuer.</p>
+    </section>
+
+    <section class="article-section"><h2>2. Préparer et vérifier le serveur de production</h2>
+      <ol class="steps">
+        <li><span class="step-number">01</span><div><h3>Vérifier LVM et le volume source</h3><p>En administrateur, exécutez <code>findmnt /srv</code>, <code>lsblk -f</code> et <code>sudo lvs -a -o lv_name,vg_name,lv_size,origin,data_percent,lv_attr</code>. Confirmez que <code>/srv</code> est bien le volume LVM attendu et notez sa taille. N’utilisez pas les exemples si le montage pointe ailleurs.</p></div></li>
+        <li><span class="step-number">02</span><div><h3>Évaluer la cohérence du service</h3><p>Un snapshot « à chaud » capture le volume sans arrêter le service, mais n’assure pas à lui seul la cohérence applicative. Pour Minecraft, la procédure du TP envoie une sauvegarde au serveur Java avant le snapshot ; adaptez le nom de session et vérifiez le retour de la console :</p><pre><code>screen -S minecraft -X stuff "save-all\n"
+screen -S minecraft -X stuff "save-off\n"</code></pre><p>Si le service ou sa console ne permet pas de confirmer l’écriture, arrêtez-le proprement pendant la courte fenêtre de sauvegarde avec systemd, plutôt que de prétendre que le snapshot est cohérent.</p></div></li>
+        <li><span class="step-number">03</span><div><h3>Préparer l’accès SSH vers la sauvegarde</h3><p>Avec le compte qui lancera la copie, créez une clé dédiée si nécessaire : <code>ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_backup</code>. Installez uniquement la clé publique sur le compte de sauvegarde avec <code>ssh-copy-id -i ~/.ssh/id_ed25519_backup.pub backup-user@BACKUP_HOST</code>, puis testez <code>ssh -i ~/.ssh/id_ed25519_backup backup-user@BACKUP_HOST</code>. Ne copiez jamais la clé privée sur le serveur distant, dans le dépôt ou dans un script.</p></div></li>
+        <li><span class="step-number">04</span><div><h3>Vérifier le chemin réseau réservé à la sauvegarde</h3><p>Si le TP utilise une interface réseau dédiée, configurez des adresses statiques distinctes sur les deux machines selon le plan du laboratoire. Contrôlez les routes et la connectivité vers le serveur de sauvegarde, puis vérifiez que SSH répond. Ne copiez pas les anciennes adresses d’exemple : utilisez celles attribuées à votre environnement.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>3. Créer et surveiller le snapshot LVM</h2>
+      <ol class="steps">
+        <li><span class="step-number">05</span><div><h3>Créer un nom horodaté et le snapshot</h3><p>Choisissez une taille de snapshot adaptée aux écritures qui auront lieu jusqu’à la fin de la copie ; <code>2G</code> est uniquement la valeur d’exercice et peut être insuffisante. Créez ensuite le snapshot classique du volume source :</p><pre><code>SNAP="snap-srv-mc-$(date +%F-%H%M)"
+sudo lvcreate --snapshot --size 2G --name "$SNAP" /dev/debian-vg/srv-mc</code></pre><p>La commande crée un nouveau volume logique dans le même groupe de volumes. Elle n’est pas une partition et ne remplace pas une copie distante.</p></div></li>
+        <li><span class="step-number">06</span><div><h3>Contrôler l’état avant le transfert</h3><p>Listez le snapshot et son origine avec <code>sudo lvs -o lv_name,origin,lv_size,data_percent,lv_attr</code>. Vérifiez que le nom horodaté pointe vers <code>srv-mc</code>. Durant une copie longue, surveillez <code>data_percent</code> : si l’espace de snapshot est épuisé, le snapshot devient inutilisable.</p></div></li>
+        <li><span class="step-number">07</span><div><h3>Réactiver les écritures applicatives</h3><p>Après la création du snapshot, réactivez les sauvegardes du monde Minecraft puis vérifiez le service :</p><pre><code>screen -S minecraft -X stuff "save-on\n"
+systemctl status minecraft-alice.service</code></pre><p>Si le TP a arrêté le service, redémarrez-le à ce moment et contrôlez ses journaux avec <code>journalctl -u minecraft-alice.service --since "10 minutes ago"</code>.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>4. Transférer une copie sur le serveur distant</h2>
+      <ol class="steps">
+        <li><span class="step-number">08</span><div><h3>Confirmer l’espace et le chemin de destination</h3><p>Sur le serveur distant, vérifiez l’identité du compte, l’espace libre et les droits en écriture sur le répertoire de sauvegarde. La destination doit être indépendante du volume de production ; conservez un nom différent pour chaque exécution.</p></div></li>
+        <li><span class="step-number">09</span><div><h3>Copier le périphérique snapshot en flux SSH</h3><p>Sur le serveur de production, remplacez les paramètres par les valeurs vérifiées. La sortie de dd est enregistrée comme fichier image sur le serveur distant, et non dans le volume source. Activez <code>pipefail</code> pour que le shell signale également une erreur de lecture dans le premier maillon du transfert :</p><pre><code>set -o pipefail
+sudo dd if="/dev/debian-vg/$SNAP" bs=4M status=progress |
+  ssh -i ~/.ssh/id_ed25519_backup backup-user@BACKUP_HOST \
+  'cat > /backup/srv-mc-SNAPSHOT.img'</code></pre><p>Remplacez <code>SNAPSHOT</code> par le même identifiant horodaté et confirmez que <code>/backup</code> est le stockage distant prévu. Le flux contient l’image bloc complète du snapshot ; contrôlez la taille du fichier et le code de sortie de SSH/dd avant de considérer la copie réussie.</p></div></li>
+        <li><span class="step-number">10</span><div><h3>Valider et tracer la copie</h3><p>Vérifiez sur le serveur de sauvegarde que le fichier est présent, que sa taille est cohérente avec le volume et que les journaux de transfert ne signalent aucune erreur. Comparez les empreintes des données lues depuis le snapshot et du fichier image distant :</p><pre><code>sudo sha256sum "/dev/debian-vg/$SNAP"
+ssh -i ~/.ssh/id_ed25519_backup backup-user@BACKUP_HOST \
+  'sha256sum /backup/srv-mc-SNAPSHOT.img'</code></pre><p>Les deux empreintes doivent correspondre. Remplacez le nom de fichier par celui utilisé à l’étape de copie ; en cas de différence ou de code de sortie non nul, ne supprimez pas le snapshot et recommencez le transfert après diagnostic.</p></div></li>
+        <li><span class="step-number">11</span><div><h3>Supprimer le snapshot local après validation</h3><p>Une fois la copie distante vérifiée, listez à nouveau les volumes et supprimez uniquement le snapshot horodaté devenu inutile : <code>sudo lvremove /dev/debian-vg/&lt;NOM_EXACT_DU_SNAPSHOT&gt;</code>. Relisez le chemin affiché avant confirmation. N’utilisez pas une suppression automatique qui pourrait sélectionner le volume source.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>5. Restaurer l’instantané local LVM</h2>
+      <p>Cette méthode restaure directement l’origine à partir d’un snapshot LVM encore présent dans le même groupe de volumes. Elle n’est pas la même chose que la restauration du fichier image distant.</p>
+      <ol class="steps">
+        <li><span class="step-number">12</span><div><h3>Arrêter le service et vider ses écritures</h3><p>Arrêtez proprement le service Java : <code>sudo systemctl stop minecraft-alice.service</code>. Vérifiez qu’il est arrêté avant toute manipulation du volume.</p></div></li>
+        <li><span class="step-number">13</span><div><h3>Libérer et démonter le point de montage</h3><p>Quittez d’abord le répertoire <code>/srv</code> dans tous les terminaux, puis identifiez les processus qui l’utilisent avec <code>sudo fuser -vm /srv</code> ou <code>sudo lsof +f -- /srv</code>. Après fermeture propre des usages, démontez avec <code>sudo umount /srv</code>. Si le montage reste occupé, trouvez la cause ; ne forcez pas le démontage.</p></div></li>
+        <li><span class="step-number">14</span><div><h3>Fusionner le snapshot vérifié</h3><p>Avec <code>sudo lvs</code>, confirmez le nom exact du snapshot et son origine. Lancez ensuite <code>sudo lvconvert --merge /dev/debian-vg/&lt;NOM_EXACT_DU_SNAPSHOT&gt;</code>. La fusion remplace l’état du volume d’origine par celui du snapshot ; le snapshot est consommé. Si la fusion est différée parce que le volume est actif, laissez LVM la terminer lors de la prochaine activation et vérifiez l’état avant de remonter.</p></div></li>
+        <li><span class="step-number">15</span><div><h3>Remonter, vérifier, puis relancer</h3><p>Contrôlez les volumes avec <code>sudo lvs</code>, remontez l’origine avec <code>sudo mount /dev/debian-vg/srv-mc /srv</code>, puis vérifiez <code>findmnt /srv</code> et les données restaurées. Redémarrez le service avec <code>sudo systemctl start minecraft-alice.service</code> et examinez ses journaux avant de rendre le service disponible.</p></div></li>
+      </ol>
+    </section>
+
+    <section class="article-section"><h2>6. Restaurer depuis le fichier distant : précautions</h2>
+      <p>La restauration d’une image bloc distante vers le volume de production est une opération distincte, destructive et réservée à un environnement de test maîtrisé. Elle exige d’arrêter le service, de démonter la destination et de vérifier une dernière fois le groupe, le volume, le fichier source et la taille. Ne la lancez jamais depuis une copie de commande sans avoir confirmé chaque chemin.</p>
+      <pre><code># À adapter et vérifier sur un laboratoire isolé seulement
+ssh backup-user@BACKUP_HOST 'cat /backup/srv-mc-SNAPSHOT.img' |
+  sudo dd of=/dev/debian-vg/srv-mc bs=4M status=progress conv=fsync</code></pre>
+      <p>Après le transfert, réactivez le volume si nécessaire, montez-le, vérifiez le système de fichiers et les données, puis redémarrez le service. Pour un scénario réel, appliquez la procédure de reprise approuvée et restaurez d’abord sur un volume de test.</p>
+    </section>
+
+    <section class="article-section"><h2>Planifier sans masquer les erreurs</h2>
+      <p>Le TP prévoit une exécution périodique via cron. Avant de planifier, transformez les commandes en script qui vérifie chaque étape, journalise les erreurs et ne supprime l’ancien snapshot qu’après validation de la nouvelle copie. Protégez le script en lecture/écriture pour root uniquement, testez-le manuellement, puis ajoutez une entrée dans <code>crontab -e</code> selon l’intervalle demandé par le sujet. Une fréquence et une taille fixes ne conviennent pas à tous les volumes : surveillez les journaux et l’espace disponible.</p>
+    </section>
+
+    <section class="article-section"><h2>Liste de contrôle avant de clôturer</h2>
+      <ul class="check-list"><li>Le volume source, le snapshot et la destination distante ont été vérifiés avec <code>lvs</code>, <code>findmnt</code> et les contrôles d’espace.</li><li>L’application a été sauvegardée ou arrêtée de manière cohérente au moment approprié.</li><li>Le service a repris son activité après la capture et la copie distante est complète.</li><li>La restauration a été testée dans un environnement isolé ; la présence d’un fichier image seule ne prouve pas qu’elle fonctionne.</li><li>Le snapshot local est supprimé uniquement après vérification de la copie externe, et les secrets SSH restent hors du dépôt.</li></ul>
+    </section>
+    <section class="article-section learning"><h2>Ce que j’en retiens</h2><p>Un snapshot est un point de cohérence pratique pour copier un volume, pas une sauvegarde indépendante. La fiabilité vient de l’ensemble : cohérence de l’application, capacité LVM surveillée, transfert chiffré, séparation des supports, journalisation et test réel de restauration.</p></section>
+    <p class="article-disclaimer">Guide pédagogique basé sur les notes du TP. Les adresses internes, comptes, clés privées, mots de passe et noms spécifiques à l’environnement d’origine ne sont pas publiés. Les commandes de restauration par blocs sont volontairement balisées comme destructives.</p>
+    <a class="next-link" href="../travaux.html">Retour aux travaux pratiques <span>→</span></a>
+  </article></main>
+  <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer>
+</body>
+</html>
