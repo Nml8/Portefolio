@@ -18,9 +18,3 @@ Le workflow `.github/workflows/pages.yml` publie le site à chaque push sur `mai
 - `travaux.html` : index des travaux pratiques
 - `tp/` : fiches pas à pas
 - `assets/` : styles, script de navigation et favicon
-
-## Avant publication
-
-Vérifier les informations personnelles et les éléments que tu souhaites rendre publics. Les notes de TP d’origine peuvent contenir des identifiants, mots de passe, adresses IP, captures ou autres informations privées : ne pas les ajouter au dépôt. Les fiches présentes ici omettent les secrets et détails propres aux environnements de cours.
-
-Les polices sont chargées depuis Google Fonts ; en l’absence de connexion, une police système de remplacement est utilisée.
