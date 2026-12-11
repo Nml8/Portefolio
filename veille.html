@@ -48,8 +48,8 @@
         </article>
         <article class="source-card source-nvd">
           <div class="source-topline"><span class="source-mark">NVD · NIST</span><span class="source-kind">API REST · publique</span></div>
-          <h3>Vulnérabilités CVE récentes</h3>
-          <p>Résultats chargés depuis l’API NVD 2.0, sans clé API pour une consultation ponctuelle. Le service applique des limites de débit.</p>
+          <h3>Base de référence NVD</h3>
+          <p>Base de référence officielle des vulnérabilités CVE. Sa mise à jour peut être plus tardive que celle des flux agrégés.</p>
           <div class="source-links">
             <a href="https://nvd.nist.gov/developers/vulnerabilities" target="_blank" rel="noopener noreferrer">Documentation API <span>↗</span></a>
             <a href="https://nvd.nist.gov/vuln/data-feeds" target="_blank" rel="noopener noreferrer">Flux NVD <span>↗</span></a>
@@ -79,14 +79,48 @@
 
     <section class="section-block nvd-section" aria-labelledby="nvd-title">
       <div class="section-heading">
-        <div><p class="eyebrow">02 · Données en direct</p><h2 id="nvd-title">CVE récemment publiées</h2></div>
+        <div><p class="eyebrow">02 · Données en direct</p><h2 id="nvd-title">Dernières vulnérabilités CVE</h2></div>
         <button id="refresh-cves" class="button button-quiet refresh-button" type="button">Actualiser <span aria-hidden="true">↻</span></button>
       </div>
-      <p class="nvd-caption">Sélection des CVE publiées au cours des 30 derniers jours. La sévérité est celle publiée dans la NVD ; elle ne remplace pas une analyse de votre exposition.</p>
-      <div id="cve-list" class="cve-list" aria-live="polite" aria-busy="true">
-        <p class="feed-message">Chargement des données depuis l’API NVD…</p>
+      <p class="nvd-caption">Flux agrégé de CVE.now, alimenté par plusieurs sources publiques. Les 12 entrées récentes correspondantes sont filtrables par technologie, sévérité ou signal d’exploitation ; la recherche s’applique à ces résultats.</p>
+      <div class="cve-filters" aria-label="Filtres des vulnérabilités">
+        <label class="cve-filter" for="filter-tech">Technologie
+          <select id="filter-tech">
+            <option value="">Toutes les technologies</option>
+          </select>
+        </label>
+        <label class="cve-filter" for="filter-severity">Sévérité
+          <select id="filter-severity">
+            <option value="">Toutes les sévérités</option>
+            <option value="critical">Critique</option>
+            <option value="high">Élevée</option>
+            <option value="medium">Modérée</option>
+            <option value="low">Faible</option>
+          </select>
+        </label>
+        <label class="cve-filter" for="filter-signal">Signal de menace
+          <select id="filter-signal">
+            <option value="">Tous les signaux</option>
+            <option value="critical">Critiques selon CVE.now</option>
+            <option value="kev">Référencées par CISA KEV</option>
+            <option value="exploit">Exploit public signalé</option>
+            <option value="epss">Probabilité EPSS élevée</option>
+          </select>
+        </label>
+        <label class="cve-filter" for="filter-search">Recherche
+          <input id="filter-search" type="search" placeholder="CVE, éditeur, produit…" autocomplete="off">
+        </label>
       </div>
-      <p class="feed-attribution">Source : <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer">National Vulnerability Database (NIST)</a>. Les descriptions uniquement disponibles en anglais sont traduites automatiquement par <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">MyMemory</a> ; la traduction peut être approximative, abrégée ou momentanément indisponible. Vérifiez toujours l’avis d’origine.</p>
+      <div class="cve-filter-status">
+        <p id="cve-count" role="status" aria-live="polite">Chargement des vulnérabilités…</p>
+        <button id="clear-cve-filters" class="button button-quiet" type="button">Effacer les filtres</button>
+      </div>
+      <p id="filter-status" class="filter-status" role="status" aria-live="polite"></p>
+      <p id="cve-empty" class="feed-message" hidden>Aucune vulnérabilité ne correspond à ces filtres.</p>
+      <div id="cve-list" class="cve-list" aria-live="polite" aria-busy="true">
+        <p class="feed-message">Chargement des dernières entrées depuis CVE.now…</p>
+      </div>
+      <p class="feed-attribution">Source : <a href="https://cve.now/" target="_blank" rel="noopener noreferrer">CVE.now</a>, qui agrège plusieurs bases publiques. Certains résumés sont générés automatiquement. Les textes en anglais sont traduits par <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">MyMemory</a> ; la traduction peut être approximative, abrégée ou indisponible. Vérifiez toujours les références d’origine.</p>
     </section>
 
     <section class="section-block report-section" aria-labelledby="report-title">
@@ -98,7 +132,7 @@
         <article class="report-card">
           <span class="report-step">01 / Collecter</span>
           <h3>Suivre les sources</h3>
-          <p>Consulter les flux CERT-FR et les nouvelles CVE NVD. Repérer l’identifiant CVE, le produit concerné, les versions touchées et la date de publication.</p>
+          <p>Consulter les flux CERT-FR et CVE.now, puis vérifier les avis d’origine dans la NVD ou chez l’éditeur. Repérer l’identifiant CVE, le produit concerné, les versions touchées et la date de publication.</p>
         </article>
         <article class="report-card">
           <span class="report-step">02 / Qualifier</span>
