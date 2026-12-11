@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Veille technologique en cybersécurité : alertes CERT-FR, vulnérabilités CVE via la NVD, OpenCVE et CVE.now.">
+  <title>Veille cybersécurité — Noa Moulaoui</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <a class="brand" href="veille.html"><span class="brand-mark">NM</span><span>Noa Moulaoui<span class="brand-sub">SISR · Systèmes & réseaux</span></span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button>
+    <nav id="navigation" class="site-nav" aria-label="Navigation principale">
+      <a href="tp/sauvegarde-securite.html">TP sécurité</a>
+      <a class="active" aria-current="page" href="veille.html">Veille techno</a>
+    </nav>
+  </header>
+
+  <main id="contenu" class="wrap watch-page">
+    <section class="page-hero watch-hero">
+      <p class="eyebrow"><span class="status-dot"></span>Veille · cybersécurité</p>
+      <h1>Repérer. Comprendre.<br><span class="text-accent">Agir.</span></h1>
+      <p class="hero-lead">Une veille centrée sur les alertes officielles et les vulnérabilités. Les informations ci-dessous servent au suivi et à la sensibilisation : leur applicabilité dépend toujours des versions et des équipements réellement utilisés.</p>
+      <div class="watch-updated"><span class="watch-live-dot"></span><span id="feed-status" role="status" aria-live="polite">Les données NVD seront chargées à l’ouverture.</span></div>
+    </section>
+
+    <section class="section-block watch-sources" aria-labelledby="sources-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 · Sources fiables</p><h2 id="sources-title">Flux & bases de vulnérabilités</h2></div>
+        <p>Consulter les avis d’origine avant toute décision de mise à jour ou de remédiation.</p>
+      </div>
+      <div class="source-grid">
+        <article class="source-card source-cert">
+          <div class="source-topline"><span class="source-mark">CERT-FR</span><span class="source-kind">RSS · officiel</span></div>
+          <h3>Alertes et avis français</h3>
+          <p>Bulletins du CERT-FR sur les vulnérabilités, menaces et mesures à appliquer. Les liens ouvrent les flux RSS officiels.</p>
+          <div class="source-links">
+            <a href="https://www.cert.ssi.gouv.fr/alerte/feed/" target="_blank" rel="noopener noreferrer">Flux alertes <span>↗</span></a>
+            <a href="https://www.cert.ssi.gouv.fr/avis/feed/" target="_blank" rel="noopener noreferrer">Flux avis <span>↗</span></a>
+            <a href="https://www.cert.ssi.gouv.fr/feed/" target="_blank" rel="noopener noreferrer">Tous les flux <span>↗</span></a>
+          </div>
+        </article>
+        <article class="source-card source-nvd">
+          <div class="source-topline"><span class="source-mark">NVD · NIST</span><span class="source-kind">API REST · publique</span></div>
+          <h3>Vulnérabilités CVE récentes</h3>
+          <p>Résultats chargés depuis l’API NVD 2.0, sans clé API pour une consultation ponctuelle. Le service applique des limites de débit.</p>
+          <div class="source-links">
+            <a href="https://nvd.nist.gov/developers/vulnerabilities" target="_blank" rel="noopener noreferrer">Documentation API <span>↗</span></a>
+            <a href="https://nvd.nist.gov/vuln/data-feeds" target="_blank" rel="noopener noreferrer">Flux NVD <span>↗</span></a>
+          </div>
+        </article>
+        <article class="source-card source-opencve">
+          <div class="source-topline"><span class="source-mark">OpenCVE</span><span class="source-kind">Exploration · alertes</span></div>
+          <h3>Suivi par éditeur et produit</h3>
+          <p>Explorer les CVE et filtrer les vulnérabilités par éditeur ou produit. Les alertes personnalisées et l’API peuvent nécessiter un compte.</p>
+          <div class="source-links">
+            <a href="https://www.opencve.io/" target="_blank" rel="noopener noreferrer">Ouvrir OpenCVE <span>↗</span></a>
+            <a href="https://docs.opencve.io/" target="_blank" rel="noopener noreferrer">Documentation <span>↗</span></a>
+          </div>
+        </article>
+        <article class="source-card source-cvenow">
+          <div class="source-topline"><span class="source-mark">CVE.now</span><span class="source-kind">Agrégateur · flux</span></div>
+          <h3>Actualité CVE centralisée</h3>
+          <p>Consulter un flux agrégé des sources CVE publiques, avec les vulnérabilités critiques, les campagnes exploitées et les avertissements précoces.</p>
+          <div class="source-links">
+            <a href="https://cve.now/" target="_blank" rel="noopener noreferrer">Ouvrir CVE.now <span>↗</span></a>
+            <a href="https://cve.now/latest.md" target="_blank" rel="noopener noreferrer">Dernières CVE <span>↗</span></a>
+            <a href="https://cve.now/feed" target="_blank" rel="noopener noreferrer">Flux RSS <span>↗</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-block nvd-section" aria-labelledby="nvd-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 · Données en direct</p><h2 id="nvd-title">CVE récemment publiées</h2></div>
+        <button id="refresh-cves" class="button button-quiet refresh-button" type="button">Actualiser <span aria-hidden="true">↻</span></button>
+      </div>
+      <p class="nvd-caption">Sélection des CVE publiées au cours des 30 derniers jours. La sévérité est celle publiée dans la NVD ; elle ne remplace pas une analyse de votre exposition.</p>
+      <div id="cve-list" class="cve-list" aria-live="polite" aria-busy="true">
+        <p class="feed-message">Chargement des données depuis l’API NVD…</p>
+      </div>
+      <p class="feed-attribution">Source : <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer">National Vulnerability Database (NIST)</a>. Les données sont fournies par un service externe et peuvent être indisponibles.</p>
+    </section>
+
+    <section class="section-block report-section" aria-labelledby="report-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 · Compte rendu de veille</p><h2 id="report-title">De l’alerte à l’action</h2></div>
+        <p>Une méthode courte pour transformer un bulletin en décision traçable.</p>
+      </div>
+      <div class="report-grid">
+        <article class="report-card">
+          <span class="report-step">01 / Collecter</span>
+          <h3>Suivre les sources</h3>
+          <p>Consulter les flux CERT-FR et les nouvelles CVE NVD. Repérer l’identifiant CVE, le produit concerné, les versions touchées et la date de publication.</p>
+        </article>
+        <article class="report-card">
+          <span class="report-step">02 / Qualifier</span>
+          <h3>Vérifier l’exposition</h3>
+          <p>Comparer les versions à l’inventaire du système d’information. Lire l’avis éditeur, le score CVSS, les conditions d’exploitation et les mesures de contournement.</p>
+        </article>
+        <article class="report-card">
+          <span class="report-step">03 / Traiter</span>
+          <h3>Prioriser & documenter</h3>
+          <p>Prioriser selon l’exposition, l’impact métier et l’existence d’un correctif. Tester le correctif, planifier son déploiement, puis consigner la vérification.</p>
+        </article>
+      </div>
+      <div class="report-note">
+        <span class="report-note-label">À retenir</span>
+        <p>Un score élevé ne signifie pas automatiquement qu’un système est vulnérable. Confirmer le produit et sa version, consulter l’avis officiel et suivre la procédure de changement avant toute intervention.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="footer-brand" href="veille.html">NM <span>Noa Moulaoui</span></a>
+    <p>Portfolio BTS SIO SISR · <span data-year></span></p>
+    <a href="#contenu">Retour en haut ↑</a>
+  </footer>
+</body>
+</html>
