@@ -157,7 +157,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     };
 
-    var translateField = function (element, text, fallback, failures, requestId) {
+    var translateField = function (element, text, failures, requestId) {
       return translateToFrench(text, requestId)
         .then(function (translatedText) {
           if (translatedText && requestId === latestRequest) element.textContent = translatedText;
@@ -165,7 +165,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch(function (error) {
           if (requestId !== latestRequest) return;
           failures.count++;
-          element.textContent = fallback;
+          element.textContent = text;
         });
     };
 
@@ -242,7 +242,6 @@ document.addEventListener("DOMContentLoaded", function () {
             translationPromises.push(translateField(
               titleElement,
               displayText,
-              "Intitulé français momentanément indisponible.",
               translationFailures,
               requestId
             ));
@@ -320,7 +319,7 @@ document.addEventListener("DOMContentLoaded", function () {
               data.items.length + " vulnérabilité(s) chargée(s).";
             if (translationFailures.count) {
               feedStatus.textContent += " " + translationFailures.count +
-                " traduction(s) indisponible(s) ; aucun texte anglais n’est affiché.";
+                " traduction(s) indisponible(s) ; le texte d’origine reste affiché.";
             }
             if (translationRateLimited) {
               feedStatus.textContent += " Le débit du service de traduction est limité ; réessayez dans quelques minutes.";

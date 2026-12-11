@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1018">
+  <meta name="theme-color" content="#101316">
   <meta name="description" content="Portfolio de Noa Moulaoui, étudiant en BTS SIO SISR, administration systèmes et réseaux, avec un projet professionnel orienté cybersécurité.">
   <title>Noa Moulaoui — Portfolio SISR</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -36,19 +36,23 @@
         </div>
         <div class="hero-meta"><span>Formation <strong>BTS SIO · option SISR</strong></span><span>Centre <strong>CFAI</strong></span></div>
       </div>
-      <div class="hero-art" aria-label="Illustration d'une infrastructure réseau">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="terminal">
-          <div class="terminal-bar"><i></i><i></i><i></i><span>infra-status</span></div>
-          <div class="terminal-body">
-            <p><span class="term-muted">01 /</span> systèmes <b>●</b></p>
-            <p><span class="term-muted">02 /</span> réseaux <b>●</b></p>
-            <p><span class="term-muted">03 /</span> sécurité <b>●</b></p>
-            <div class="term-line"></div>
-            <p class="term-prompt"><span>&gt;</span> apprendre, tester, documenter<span class="cursor">_</span></p>
+      <div class="hero-art" role="img" aria-label="Schéma de laboratoire réseau : passerelle, commutateur, serveurs et postes clients">
+        <div class="network-board">
+          <div class="board-head"><span>LAB / SISR 01</span><span><i></i> ÉTAT NOMINAL</span></div>
+          <div class="network-topology">
+            <div class="network-topline">
+              <article class="network-node"><span>01 · WAN</span><b>Passerelle</b><small>Filtrage · routage</small></article>
+              <div class="network-link" aria-hidden="true"></div>
+              <article class="network-node node-core"><span>02 · CŒUR</span><b>Commutateur</b><small>VLAN 10 · VLAN 20</small></article>
+            </div>
+            <div class="network-bus" aria-hidden="true"></div>
+            <div class="network-branches">
+              <article class="network-node"><span>03 · SERVICES</span><b>Serveurs</b><small>Linux · Windows</small></article>
+              <article class="network-node"><span>04 · ACCÈS</span><b>Postes clients</b><small>Segments contrôlés</small></article>
+            </div>
           </div>
+          <div class="board-foot"><span>TOPOLOGIE / 01</span><span>DOCUMENTÉE · VÉRIFIÉE</span></div>
         </div>
-        <span class="art-tag tag-top">LINUX / WINDOWS</span><span class="art-tag tag-bottom">RÉSEAU · CYBER</span>
       </div>
     </section>
 
