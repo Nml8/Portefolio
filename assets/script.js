@@ -32,6 +32,30 @@ document.addEventListener("DOMContentLoaded", function () {
       return element;
     };
 
+    var translateToFrench = function (text) {
+      var truncated = text.length > 450;
+      var query = new URLSearchParams({
+        q: text.slice(0, 450),
+        langpair: "en|fr"
+      });
+
+      return fetch("https://api.mymemory.translated.net/get?" + query.toString())
+        .then(function (response) {
+          if (!response.ok) throw new Error("Réponse HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          if (data.responseStatus !== 200 || !data.responseData || !data.responseData.translatedText) {
+            throw new Error(data.responseDetails || "La traduction n’est pas disponible.");
+          }
+          var translatedText = data.responseData.translatedText.trim();
+          if (translatedText.toLowerCase() === text.slice(0, 450).trim().toLowerCase()) {
+            throw new Error("La source n’a pas fourni de traduction française.");
+          }
+          return translatedText + (truncated ? " … (résumé partiel)" : "");
+        });
+    };
+
     var loadCves = function () {
       var end = new Date();
       var start = new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -58,6 +82,8 @@ document.addEventListener("DOMContentLoaded", function () {
           }
 
           cveList.replaceChildren();
+          var translationPromises = [];
+          var translationFailures = 0;
           if (data.vulnerabilities.length === 0) {
             addText(cveList, "p", "feed-message", "Aucune CVE publiée dans cette période.");
           }
@@ -69,12 +95,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
             addText(card, "span", "cve-id", cve.id);
             var details = document.createElement("div");
-            var description = (cve.descriptions || []).find(function (entry) {
+            var descriptions = cve.descriptions || [];
+            var frenchDescription = descriptions.find(function (entry) {
               return entry.lang === "fr";
-            }) || (cve.descriptions || []).find(function (entry) {
+            });
+            var englishDescription = descriptions.find(function (entry) {
               return entry.lang === "en";
             });
-            addText(details, "h3", "", description ? description.value : "Aucune description disponible.");
+            if (frenchDescription) {
+              addText(details, "h3", "", frenchDescription.value);
+            } else if (englishDescription) {
+              var descriptionElement = addText(details, "h3", "", "Traduction automatique en cours…");
+              translationPromises.push((function (cveId, element, descriptionText) {
+                return translateToFrench(descriptionText)
+                  .then(function (translatedText) {
+                    element.textContent = translatedText;
+                  })
+                  .catch(function (error) {
+                    console.error("Traduction indisponible pour " + cveId + ".", error);
+                    translationFailures++;
+                    element.textContent = "Traduction française momentanément indisponible.";
+                  });
+              })(cve.id, descriptionElement, englishDescription.value));
+            } else {
+              addText(details, "h3", "", "Aucune description en français n’est disponible dans la source.");
+            }
 
             var meta = document.createElement("div");
             meta.className = "cve-meta";
@@ -94,7 +139,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 var severityClass = severity === "CRITICAL" ? "severity-critical" :
                   severity === "HIGH" ? "severity-high" :
                   severity === "MEDIUM" ? "severity-medium" : "";
-                addText(meta, "span", "severity-chip " + severityClass, severity);
+                var severityLabel = severity === "CRITICAL" ? "Critique" :
+                  severity === "HIGH" ? "Élevée" :
+                  severity === "MEDIUM" ? "Modérée" :
+                  severity === "LOW" ? "Faible" : "Non classée";
+                addText(meta, "span", "severity-chip " + severityClass, severityLabel);
               }
             }
             details.appendChild(meta);
@@ -110,8 +159,13 @@ document.addEventListener("DOMContentLoaded", function () {
             cveList.appendChild(card);
           });
 
-          var loadedAt = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-          feedStatus.textContent = "Données NVD actualisées à " + loadedAt + " · " + data.totalResults + " CVE dans la période.";
+          return Promise.all(translationPromises).then(function () {
+            var loadedAt = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+            feedStatus.textContent = "Données actualisées à " + loadedAt + " · " + data.totalResults + " CVE sur 30 jours.";
+            if (translationFailures) {
+              feedStatus.textContent += " " + translationFailures + " traduction(s) indisponible(s) ; les descriptions ne sont pas affichées en anglais.";
+            }
+          });
         })
         .catch(function (error) {
           cveList.replaceChildren();
