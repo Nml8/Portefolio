@@ -14,6 +14,20 @@ document.addEventListener("DOMContentLoaded", function () {
     element.textContent = new Date().getFullYear();
   });
 
+  var sourceIndex = document.querySelector(".note-source-index");
+  if (sourceIndex) {
+    var openSourceDetails = function (hash) {
+      var source = document.getElementById(hash.replace(/^#/, ""));
+      if (source && source.tagName === "DETAILS") source.open = true;
+    };
+    sourceIndex.querySelectorAll("a[href^='#']").forEach(function (link) {
+      link.addEventListener("click", function () {
+        openSourceDetails(link.getAttribute("href"));
+      });
+    });
+    if (window.location.hash) openSourceDetails(window.location.hash);
+  }
+
   var cveList = document.getElementById("cve-list");
   var refreshButton = document.getElementById("refresh-cves");
   var feedStatus = document.getElementById("feed-status");

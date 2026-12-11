@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sélection anonymisée de commandes et configurations issues des travaux pratiques en systèmes et réseaux.">
+  <title>Commandes des TP — Noa Moulaoui</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header"><a class="brand" href="../index.html"><span class="brand-mark">NM</span><span>Noa Moulaoui<span class="brand-sub">SISR · Systèmes & réseaux</span></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation">Menu</button><nav id="navigation" class="site-nav" aria-label="Navigation principale"><a href="../index.html">Accueil</a><a href="../contact.html">CV / Contact</a><a href="../projets.html">Projets</a><a href="../experiences.html">Tableau E5</a><a class="active" aria-current="page" href="../travaux.html">Travaux & TP</a><a href="../veille.html">Veille techno</a></nav></header>
+  <main id="contenu" class="wrap article-layout"><article class="article">
+    <a class="back-link" href="../travaux.html">← Tous les travaux pratiques</a>
+    <p class="eyebrow">Sélection · Travaux pratiques</p>
+    <h1>Commandes &<br><span class="text-accent">configurations utiles.</span></h1>
+    <p class="article-intro">Une sélection de commandes et configurations classées par thème. Les noms de personnes, chemins d’origine et informations d’accès ne sont pas affichés. Les TP moins fournis sont résumés dans le <a href="../experiences.html#tableau">tableau E5</a>.</p>
+    <aside class="notice"><b>À utiliser dans un laboratoire uniquement.</b> Vérifie les interfaces, adresses, volumes, chemins et versions avant chaque manipulation. Certaines opérations d’écriture, de formatage, de restauration ou de suppression sont destructives ; ne les exécute jamais sur une machine ou des données à conserver.</aside>
+    <section class="article-section"><h2>Thèmes détaillés</h2><nav class="note-source-index" aria-label="Sommaire des thèmes"><a href="#haute-disponibilite-linux">Haute disponibilité Linux · DRBD et Keepalived</a><a href="#programmation-sql-oracle">Programmation SQL avec Oracle</a><a href="#active-directory-gpo">Active Directory et stratégies de groupe</a><a href="#acl-reseau">Filtrage réseau avec ACL</a><a href="#routage-ospf">Routage dynamique OSPF</a><a href="#plan-adressage-reseau">Plan d’adressage et configuration réseau</a><a href="#diagnostic-reseau">Diagnostic et dépannage réseau</a><a href="#migration-base-donnees">Migration de base de données</a><a href="#sauvegarde-journaux">Sauvegarde et rotation des journaux</a><a href="#serveur-web-nfs">Serveur Web et partage NFS</a><a href="#replication-mariadb">Réplication MariaDB</a><a href="#audit-durcissement-linux">Audit et durcissement Linux</a><a href="#snapshot-sauvegarde">Snapshots LVM et sauvegarde/restauration</a><a href="#droits-posix">Droits et permissions POSIX</a><a href="#conteneurisation-docker">Conteneurisation avec Docker</a></nav></section>
+    <section class="article-section"><h2>Commandes par thème</h2><details class="note-source" id="haute-disponibilite-linux"><summary><span>Haute disponibilité Linux · DRBD et Keepalived</span><small>17 ligne(s) technique(s) · 1 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>logfacility local0
+keepalive 2
+deadtime 10
+warntime 6
+initdead 60
+udpport 694
+ucast eno2 192.168.1.1
+ucast eno2 192.168.1.2
+auto_failback on
+IPaddr2 ::192.168.1.3/24/eno2:0 apache2 MailTo::root
+drbddisk ::data
+Filesystem ::/dev/drbd0 ::/data ::ext4
+apache2
+mysql-debian
+MailTo ::root
+node serv-a 
+node serv-b # les noms (obtenus avec uname -n) des deux nœuds de notre cluster</code></pre></article></div></details>
+<details class="note-source" id="programmation-sql-oracle"><summary><span>Programmation SQL avec Oracle</span><small>31 ligne(s) technique(s) · 1 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-number">Extrait 01</span></div><pre><code>CREATE OR REPLACE PROCEDURE gestion_stock (
+    p_reference IN VARCHAR2,
+    p_type      IN CHAR,
+    p_quantite  IN NUMBER,
+    p_comment   IN VARCHAR2 DEFAULT 'Standard'
+) IS
+    v_id_mat NUMBER;
+    v_stock_actuel NUMBER;
+BEGIN
+    SELECT id_mat, quantite 
+    INTO v_id_mat, v_stock_actuel
+    FROM materiel
+    WHERE reference = p_reference;
+
+    IF p_type = 'E' THEN
+        UPDATE materiel 
+        SET quantite = quantite + p_quantite 
+        WHERE id_mat = v_id_mat;
+        
+    ELSIF p_type = 'S' THEN
+        IF v_stock_actuel &gt;= p_quantite THEN
+            UPDATE materiel 
+            SET quantite = quantite - p_quantite 
+            WHERE id_mat = v_id_mat;
+        ELSE
+            RAISE_APPLICATION_ERROR(-20001, 'ERREUR : Stock insuffisant.');
+        END IF;
+    END IF;
+
+    INSERT INTO mouvements (id_mat, type_mouv, quantite, commentaire)
+    VALUES (v_id_mat, p_type, p_quantite, p_comment);
+
+    COMMIT;
+END;
+/</code></pre></article></div></details>
+<details class="note-source" id="active-directory-gpo"><summary><span>Active Directory et stratégies de groupe</span><small>143 ligne(s) technique(s) · 80 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Domaine Active Directory</span><span class="command-language">txt</span><span class="command-number">Extrait 01</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1 Configuration réseau du serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 02</span></div><pre><code>Panneau de configuration
+→ Centre Réseau et partage
+	→ Modifier les paramètres de la carte</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2 Renommer le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 03</span></div><pre><code>Paramètres système avancés
+→ Nom de l’ordinateur</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2 Renommer le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 04</span></div><pre><code>G7serveur1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 05</span></div><pre><code>Gestionnaire de serveur
+→ Ajouter des rôles et fonctionnalités</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 06</span></div><pre><code>Installation basée sur un rôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 07</span></div><pre><code>Services de domaine Active Directory (AD DS)</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 08</span></div><pre><code>Notification
+→ Promouvoir ce serveur en contrôleur de domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 09</span></div><pre><code>Ajouter une nouvelle forêt</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 10</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.1 Installation du rôle DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 11</span></div><pre><code>Gestionnaire de serveur
+→ Ajouter des rôles
+	→ Serveur DHCP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.2 Autorisation DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 12</span></div><pre><code>Assistant DHCP
+→ Autoriser</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.3 Création de l’étendue DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 13</span></div><pre><code>Outils
+→ DHCP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.1 Vérification du DHCP</span><span class="command-language">cmd</span><span class="command-number">Extrait 14</span></div><pre><code>ipconfig /all</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.2 Tests réseau</span><span class="command-language">cmd</span><span class="command-number">Extrait 15</span></div><pre><code>ping 10.0.70.254
+ping 10.0.70.200
+ping 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.3 Résolution DNS</span><span class="command-language">cmd</span><span class="command-number">Extrait 16</span></div><pre><code>nslookup google.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.3 Résolution DNS</span><span class="command-language">txt</span><span class="command-number">Extrait 17</span></div><pre><code>DNS
+→ Propriétés du serveur
+	→ Redirecteurs
+		→ 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 18</span></div><pre><code>Paramètres système
+→ Renommer ce PC (avancé)
+	→ Domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 19</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 20</span></div><pre><code>Administrateur</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification</span><span class="command-language">cmd</span><span class="command-number">Extrait 21</span></div><pre><code>ipconfig /renew</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification</span><span class="command-language">cmd</span><span class="command-number">Extrait 22</span></div><pre><code>ipconfig /all</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur station1</span><span class="command-language">txt</span><span class="command-number">Extrait 23</span></div><pre><code>testloc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur station1</span><span class="command-language">txt</span><span class="command-number">Extrait 24</span></div><pre><code>password</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 25</span></div><pre><code>Outils
+→ Utilisateurs et ordinateurs Active Directory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 26</span></div><pre><code>test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 27</span></div><pre><code>password</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 28</span></div><pre><code>secpol.msc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 29</span></div><pre><code>Stratégies locales
+→ Attribution des droits utilisateur
+	→ Modifier l’heure du système</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 30</span></div><pre><code>testloc
+test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.3 Test d’ouverture de session sur le contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 31</span></div><pre><code>bts2526\test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 32</span></div><pre><code>secpol.msc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 33</span></div><pre><code>Stratégies locales
+→ Attribution des droits utilisateur
+	→ Autoriser l’ouverture de session locale</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 34</span></div><pre><code>test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.5 Forcer les stratégies de groupe</span><span class="command-language">cmd</span><span class="command-number">Extrait 35</span></div><pre><code>gpupdate /force</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.1 Création de l’OU Departement</span><span class="command-language">txt</span><span class="command-number">Extrait 36</span></div><pre><code>Utilisateurs et ordinateurs Active Directory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.1 Création de l’OU Departement</span><span class="command-language">txt</span><span class="command-number">Extrait 37</span></div><pre><code>OU : Departement</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.2 Création des utilisateurs</span><span class="command-language">txt</span><span class="command-number">Extrait 38</span></div><pre><code>ens1
+ens2
+ens3
+ens4
+ens5</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.2 Création des utilisateurs</span><span class="command-language">txt</span><span class="command-number">Extrait 39</span></div><pre><code>ensAdmin</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 40</span></div><pre><code>Gestion de stratégie de groupe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 41</span></div><pre><code>Suppression_Run</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 42</span></div><pre><code>Departement</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.2 Paramètre de stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 43</span></div><pre><code>Configuration utilisateur
+→ Stratégies
+	→ Modèles d’administration
+		→ Menu Démarrer et barre des tâches
+			→ Supprimer le menu Exécuter du menu Démarrer</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.2 Paramètre de stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 44</span></div><pre><code>Activé</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.3 Application de la GPO</span><span class="command-language">cmd</span><span class="command-number">Extrait 45</span></div><pre><code>gpupdate /force</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.3 Application de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 46</span></div><pre><code>ens1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Méthode</span><span class="command-language">txt</span><span class="command-number">Extrait 47</span></div><pre><code>Blocage de l’héritage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Méthode</span><span class="command-language">txt</span><span class="command-number">Extrait 48</span></div><pre><code>Filtrage de sécurité</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 49</span></div><pre><code>Suppression_Run_Global</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 50</span></div><pre><code>Supprimer le menu Exécuter</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 51</span></div><pre><code>Departement
+→ Bloquer l’héritage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Création du compte [NOM MASQUÉ]</span><span class="command-language">txt</span><span class="command-number">Extrait 52</span></div><pre><code>[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Modification de la stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 53</span></div><pre><code>Configuration ordinateur
+→ Paramètres Windows
+	→ Paramètres de sécurité
+		→ Stratégies locales
+			→ Attribution des droits utilisateur
+				→ Ajouter des stations au domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Modification de la stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 54</span></div><pre><code>[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Test</span><span class="command-language">txt</span><span class="command-number">Extrait 55</span></div><pre><code>bts2526\[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.1 Organisation des OU</span><span class="command-language">txt</span><span class="command-number">Extrait 56</span></div><pre><code>bts2526.fr
+│
+├── Personnel
+│   ├── Enseignants
+│   └── Administratif
+│
+└── Etudiants
+    ├── 2BTSSIO
+    ├── 1BTSSIOG1
+    └── 1BTSSIOG2</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.2 GPO interdiction changement mot de passe</span><span class="command-language">txt</span><span class="command-number">Extrait 57</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Système
+		→ Ctrl+Alt+Suppr
+			→ Supprimer Modifier un mot de passe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.2 GPO interdiction changement mot de passe</span><span class="command-language">txt</span><span class="command-number">Extrait 58</span></div><pre><code>Etudiants</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.3 Fond d’écran Mont Blanc</span><span class="command-language">txt</span><span class="command-number">Extrait 59</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Bureau
+		→ Bureau
+			→ Papier peint du bureau</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.3 Fond d’écran Mont Blanc</span><span class="command-language">txt</span><span class="command-number">Extrait 60</span></div><pre><code>\\serveur\partage\montblanc.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.4 Restriction lecteurs réseau</span><span class="command-language">txt</span><span class="command-number">Extrait 61</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Explorateur Windows</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.4 Restriction lecteurs réseau</span><span class="command-language">txt</span><span class="command-number">Extrait 62</span></div><pre><code>1BTSSIOG1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">G1</span><span class="command-language">txt</span><span class="command-number">Extrait 63</span></div><pre><code>automne.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">G2</span><span class="command-language">txt</span><span class="command-number">Extrait 64</span></div><pre><code>colline.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">sec1</span><span class="command-language">txt</span><span class="command-number">Extrait 65</span></div><pre><code>Réinitialiser les mots de passe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">sec1</span><span class="command-language">txt</span><span class="command-number">Extrait 66</span></div><pre><code>OU Etudiants
+	→ Délégation de contrôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">ens1</span><span class="command-language">txt</span><span class="command-number">Extrait 67</span></div><pre><code>Délégation de contrôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">ens1</span><span class="command-language">txt</span><span class="command-number">Extrait 68</span></div><pre><code>Gestion de stratégie de groupe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 69</span></div><pre><code>C:\Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 70</span></div><pre><code>Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 71</span></div><pre><code>Utilisateurs authentifiés : Lecture</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.2 Création du script</span><span class="command-language">txt</span><span class="command-number">Extrait 72</span></div><pre><code>mapZ.bat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.2 Création du script</span><span class="command-language">bat</span><span class="command-number">Extrait 73</span></div><pre><code>net use Z: \\G7serveur1\Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.3 Emplacement du script</span><span class="command-language">txt</span><span class="command-number">Extrait 74</span></div><pre><code>\\bts2526.fr\SYSVOL\bts2526.fr\scripts</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.4 Affectation du script</span><span class="command-language">txt</span><span class="command-number">Extrait 75</span></div><pre><code>Configuration utilisateur
+→ Paramètres Windows
+	→ Scripts
+		→ Ouverture de session</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.4 Affectation du script</span><span class="command-language">txt</span><span class="command-number">Extrait 76</span></div><pre><code>mapZ.bat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.5 Vérification</span><span class="command-language">txt</span><span class="command-number">Extrait 77</span></div><pre><code>Z:\</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Réseau</span><span class="command-language">cmd</span><span class="command-number">Extrait 78</span></div><pre><code>ipconfig /all
+ipconfig /renew
+ping 8.8.8.8
+nslookup google.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Active Directory</span><span class="command-language">cmd</span><span class="command-number">Extrait 79</span></div><pre><code>gpupdate /force
+gpresult /r</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification DNS</span><span class="command-language">cmd</span><span class="command-number">Extrait 80</span></div><pre><code>nslookup bts2526.fr</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (1)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/active-directory-gpo-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/active-directory-gpo-01.png" alt="Active Directory et stratégies de groupe — Est-ce possible ?" loading="lazy"></a><figcaption>Est-ce possible ?</figcaption></figure></div></details>
+<details class="note-source" id="acl-reseau"><summary><span>Filtrage réseau avec ACL</span><small>98 ligne(s) technique(s) · 8 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>	en
+	conf t
+	interface gigabitEthernet 0/0/0
+	ip address 10.1.1.254 255.255.255.0
+	exit
+	interface gigabitEthernet 0/0/1
+	ip address 10.1.2.254 255.255.255.0
+	exit
+	interface gigabitEthernet Vlan 1
+	ip address 10.1.3.254 255.255.255.0
+	no shutdown
+	exit
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>en
+conf t
+access-list 1 deny 10.1.2.0 0.0.0.255  
+access-list 1 permit 10.1.3.0 0.0.0.255  
+interface gigabitEthernet 0/0/1  
+ip access-group 1 out
+exit
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>	en
+	conf t
+	interface gigabitEthernet 0/0/0
+	ip address 10.1.1.254 255.255.255.0
+	exit
+	interface gigabitEthernet 0/0/1
+	ip address 10.1.2.254 255.255.255.0
+	exit
+	interface gigabitEthernet Vlan 1
+	ip address 10.1.3.254 255.255.255.0
+	no shutdown
+	exit
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>	en
+	conf t
+	access-list 100 deny icmp 10.1.3.0 0.0.0.255 10.1.2.0 0.0.0.255
+	access-list 100 permit icmp 10.1.1.0 0.0.0.255 10.1.2.0 0.0.0.255
+	access-list 100 permit ip any any
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.12.2 255.255.255.252
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.2.254 255.255.255.0
+ip access-group Deny_webFtp in
+exit
+ip route 172.16.13.0 255.255.255.252 172.16.12.1
+ip route 172.16.3.0 255.255.255.0 172.16.12.1
+ip route 172.16.1.0 255.255.255.0 172.16.12.1
+exit
+write memory
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.1.254 255.255.255.0
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.12.1 255.255.255.252
+exit
+interface Vlan1
+ip address 172.16.13.1 255.255.255.252
+exit
+ip route 172.16.2.0 255.255.255.0 172.16.12.2
+ip route 172.16.3.0 255.255.255.0 172.16.13.2
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.13.2 255.255.255.252
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.3.254 255.255.255.0
+ip access-group Deny_webFtp in
+exit
+ip route 172.16.12.0 255.255.255.252 172.16.13.1
+ip route 172.16.2.0 255.255.255.0 172.16.13.1
+ip route 172.16.1.0 255.255.255.0 172.16.13.1
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>conf t
+ip access-list extended Deny_webFtp
+ deny tcp host 172.16.3.10 host 172.16.1.100 eq 80
+ deny tcp host 172.16.2.10 host 172.16.1.200 eq 21
+ permit ip any any
+exit
+interface GigabitEthernet0/0/1
+ip access-group Deny_webFtp in
+exit
+exit
+write memory</code></pre></article></div></details>
+<details class="note-source" id="routage-ospf"><summary><span>Routage dynamique OSPF</span><small>67 ligne(s) technique(s) · 16 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 0</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>conf t
+
+ip route 192.168.1.0 255.255.255.0 10.0.0.2
+ip route 192.168.2.0 255.255.255.0 10.0.0.2
+ip route 192.168.3.0 255.255.255.0 10.0.0.13
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 1</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>conf t
+ip route 192.168.0.0 255.255.255.0 10.0.0.1
+ip route 192.168.2.0 255.255.255.0 10.0.0.6
+ip route 192.168.3.0 255.255.255.0 10.0.0.6
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 2</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>conf t
+
+ip route 192.168.0.0 255.255.255.0 10.0.0.5
+ip route 192.168.1.0 255.255.255.0 10.0.0.5
+ip route 192.168.3.0 255.255.255.0 10.0.0.10
+
+end
+write mem
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 3</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>conf t
+
+ip route 192.168.0.0 255.255.255.0 10.0.0.14
+ip route 192.168.1.0 255.255.255.0 10.0.0.14
+ip route 192.168.2.0 255.255.255.0 10.0.0.9
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 0</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>interface loopback0  
+ip address 172.16.0.0 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 1</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>interface loopback0  
+ip address 172.16.0.1 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 2</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>interface loopback0  
+ip address 172.16.0.2 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 3</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>interface loopback0  
+ip address 172.16.0.1 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. Supprimer les routes statiques</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>no ip route {ip}</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R0</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>router ospf 1  
+router-id 1.1.1.1  
+  
+network 192.168.0.0 0.0.0.255 area 0  
+network 10.0.0.0 0.0.0.3 area 0  
+network 10.0.0.12 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.0 0.0.0.0 area 0
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R1</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>router ospf 1  
+router-id 2.2.2.2  
+  
+network 192.168.1.0 0.0.0.255 area 0  
+network 10.0.0.0 0.0.0.3 area 0  
+network 10.0.0.4 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.1 0.0.0.0 area 0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R2</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>router ospf 1  
+router-id 3.3.3.3  
+  
+network 192.168.2.0 0.0.0.255 area 0  
+network 10.0.0.4 0.0.0.3 area 0  
+network 10.0.0.8 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.2 0.0.0.0 area 0
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R3</span><span class="command-language">bash</span><span class="command-number">Extrait 13</span></div><pre><code>router ospf 1  
+router-id 4.4.4.4  
+  
+network 192.168.3.0 0.0.0.255 area 0  
+network 10.0.0.8 0.0.0.3 area 0  
+network 10.0.0.12 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.3 0.0.0.0 area 0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Voir voisins</span><span class="command-language">bash</span><span class="command-number">Extrait 14</span></div><pre><code>show ip ospf neighbor</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Voir la table de routage</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>show ip route</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6. Questions</span><span class="command-language">bash</span><span class="command-number">Extrait 16</span></div><pre><code>router ospf 1  
+network 192.0.2.0 0.0.0.255 area 0  
+network LAN1 ...  
+network LAN2 ...</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (8)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-01.png" alt="Routage dynamique OSPF — Routeur 0" loading="lazy"></a><figcaption>Routeur 0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-02.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-02.png" alt="Routage dynamique OSPF — Routeur 1" loading="lazy"></a><figcaption>Routeur 1</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-03.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-03.png" alt="Routage dynamique OSPF — Routeur 2" loading="lazy"></a><figcaption>Routeur 2</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-04.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-04.png" alt="Routage dynamique OSPF — Routeur 3" loading="lazy"></a><figcaption>Routeur 3</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-05.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-05.png" alt="Routage dynamique OSPF — Routeur R0" loading="lazy"></a><figcaption>Routeur R0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-06.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-06.png" alt="Routage dynamique OSPF — Routeur R1" loading="lazy"></a><figcaption>Routeur R1</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-07.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-07.png" alt="Routage dynamique OSPF — Routeur R2" loading="lazy"></a><figcaption>Routeur R2</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-08.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-08.png" alt="Routage dynamique OSPF — Routeur R3" loading="lazy"></a><figcaption>Routeur R3</figcaption></figure></div></details>
+<details class="note-source" id="plan-adressage-reseau"><summary><span>Plan d’adressage et configuration réseau</span><small>114 ligne(s) technique(s) · 16 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. Configuration de base du Routeur Cisco</span><span class="command-number">Extrait 01</span></div><pre><code>enable  
+configure terminal  
+hostname R-SITE2  
+banner motd # ACCES RESERVE - SITE ENTREPRISE #  
+enable secret [SECRET MASQUÉ]
+line console 0  
+password [SECRET MASQUÉ]
+login    
+line vty 0 4  
+password [SECRET MASQUÉ]
+login  
+transport input ssh    
+service password-encryption</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4. Configuration des interfaces</span><span class="command-number">Extrait 02</span></div><pre><code>interface GigabitEthernet0/0  
+no shutdown  
+interface GigabitEthernet0/0.10  
+encapsulation dot1Q 10  
+
+ip address 192.168.2.1 255.255.255.128  
+interface GigabitEthernet0/0.20  
+encapsulation dot1Q 20  
+
+ip address 192.168.2.129 255.255.255.128  
+interface GigabitEthernet0/0.30  
+encapsulation dot1Q 30  
+
+ip address 192.168.3.1 255.255.255.224  
+  
+interface GigabitEthernet0/0.40  
+encapsulation dot1Q 40  
+ip address 192.168.3.33 255.255.255.248  
+  
+interface GigabitEthernet0/0.50  
+encapsulation dot1Q 50  
+ip address 192.168.3.41 255.255.255.248  
+  
+interface GigabitEthernet0/0.60  
+encapsulation dot1Q 60  
+ip address 192.168.3.49 255.255.255.240</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4. Configuration des interfaces</span><span class="command-number">Extrait 03</span></div><pre><code>interface GigabitEthernet0/1  
+ip address 172.16.0.5 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5. Configuration des routes statiques</span><span class="command-number">Extrait 04</span></div><pre><code>ip route 192.168.1.0 255.255.255.0 172.16.0.6  
+ip route 192.168.4.0 255.255.252.0 172.16.0.6  
+ip route 192.168.0.0 255.255.255.0 172.16.0.6
+ip route 0.0.0.0 0.0.0.0 172.16.0.6</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Pool Utilisateurs</span><span class="command-number">Extrait 05</span></div><pre><code>ip dhcp pool USERS  
+network 192.168.2.0 255.255.255.128  
+default-router 192.168.2.1  
+dns-server 8.8.8.8 8.8.4.4</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Pool Téléphones</span><span class="command-number">Extrait 06</span></div><pre><code>ip dhcp pool VOIP  
+network 192.168.2.128 255.255.255.128  
+default-router 192.168.2.129  
+dns-server 8.8.8.8 8.8.4.4</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exclusions</span><span class="command-number">Extrait 07</span></div><pre><code>ip dhcp excluded-address 192.168.2.1 192.168.2.9  
+ip dhcp excluded-address 192.168.2.129 192.168.2.137</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. SSH</span><span class="command-number">Extrait 08</span></div><pre><code>ip domain-name entreprise.local  
+crypto key generate rsa
+transport input ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Configuration</span><span class="command-number">Extrait 09</span></div><pre><code>enable  
+configure terminal  
+hostname SW1
+
+vlan 10  
+vlan 20  
+vlan 30  
+vlan 40  
+vlan 50  
+vlan 60
+
+ interface GigabitEthernet0/1  
+switchport mode trunk  
+switchport trunk allowed vlan 10,20,30,40,50,60  
+no shutdown
+
+interface GigabitEthernet0/2  
+switchport mode trunk  
+switchport trunk allowed vlan 30,40,50,60  
+no shutdown
+ 
+interface GigabitEthernet0/3  
+switchport mode trunk  
+switchport trunk allowed vlan 10,20  
+no shutdown
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2. ROUTEUR VLAN USERS + VOIP (SW2 / ROUTEUR DISTRIB)</span><span class="command-number">Extrait 10</span></div><pre><code>hostname R-ACCESS  
+  
+interface G0/0  
+no shutdown  
+  
+interface G0/0.10  
+encapsulation dot1Q 10  
+ip address 192.168.2.1 255.255.255.128  
+  
+interface G0/0.20  
+encapsulation dot1Q 20  
+ip address 192.168.2.129 255.255.255.128
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lien vers routeur principal</span><span class="command-number">Extrait 11</span></div><pre><code>interface G0/1  
+ip address 192.168.2.2 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Route par défaut</span><span class="command-number">Extrait 12</span></div><pre><code>ip route 0.0.0.0 0.0.0.0 192.168.2.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">DHCP R2</span><span class="command-number">Extrait 13</span></div><pre><code>ip dhcp pool USERS  
+network 192.168.2.0 255.255.255.128  
+default-router 192.168.2.1  
+dns-server 8.8.8.8  
+  
+ip dhcp pool VOIP  
+network 192.168.2.128 255.255.255.128  
+default-router 192.168.2.129  
+dns-server 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. ROUTEUR INFRA (INDUS / SERVEURS / PRINT / ADMIN)</span><span class="command-number">Extrait 14</span></div><pre><code>hostname R-INFRA  
+  
+interface G0/0  
+no shutdown  
+  
+interface G0/0.30  
+encapsulation dot1Q 30  
+ip address 192.168.3.1 255.255.255.224  
+  
+interface G0/0.40  
+encapsulation dot1Q 40  
+ip address 192.168.3.33 255.255.255.248  
+  
+interface G0/0.50  
+encapsulation dot1Q 50  
+ip address 192.168.3.41 255.255.255.248  
+  
+interface G0/0.60  
+encapsulation dot1Q 60  
+ip address 192.168.3.49 255.255.255.240</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lien vers routeur principal</span><span class="command-number">Extrait 15</span></div><pre><code>interface G0/1  
+ip address 192.168.3.2 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Route par défaut</span><span class="command-number">Extrait 16</span></div><pre><code>ip route 0.0.0.0 0.0.0.0 192.168.3.1
+</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (1)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/plan-adressage-reseau-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/plan-adressage-reseau-01.png" alt="Plan d’adressage et configuration réseau — Illustration 1 du TP" loading="lazy"></a><figcaption>Illustration 1 du TP</figcaption></figure></div></details>
+<details class="note-source" id="diagnostic-reseau"><summary><span>Diagnostic et dépannage réseau</span><small>26 ligne(s) technique(s) · 11 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>IP 192.168.1.10
+MASQUE 255.255.255.0
+PASSERELLE 192.168.1.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>IP 192.168.1.11
+MASQUE 255.255.255.0
+PASSERELLE 192.168.1.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>IP 192.168.3.10
+MASQUE 255.255.255.0
+PASSERELLE 192.168.3.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>IP 192.168.3.11
+MASQUE 255.255.255.0
+PASSERELLE 192.168.3.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>GigaEthernet0/0
+192.168.1.1 255.255.255.0 
+GigaEthernet0/1
+192.168.2.1 255.255.255.0 </code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>GigaEthernet0/0
+192.168.2.2 255.255.255.0 
+GigaEthernet0/1
+192.168.3.1 255.255.255.0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">On va se focus dans le réseau *192.168.1.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>no spanning-tree vlan 1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">On va se focus dans le réseau *192.168.1.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>spanning-tree vlan 1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Tests</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>ping 192.168.1.1 #passerelle
+ping 192.168.1.X # autre pc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>ip route 192.168.1.0 255.255.255.0 192.168.2.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>ip route 192.168.3.0 255.255.255.0 192.168.2.2</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (8)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-01.png" alt="Diagnostic et dépannage réseau — Topologie du réseau" loading="lazy"></a><figcaption>Topologie du réseau</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-02.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-02.png" alt="Diagnostic et dépannage réseau — Reconnaissance du problème" loading="lazy"></a><figcaption>Reconnaissance du problème</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-03.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-03.png" alt="Diagnostic et dépannage réseau — On va se focus dans le réseau *192.168.1.0 255.255.255.0" loading="lazy"></a><figcaption>On va se focus dans le réseau *192.168.1.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-04.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-04.png" alt="Diagnostic et dépannage réseau — On va se focus dans le réseau *192.168.1.0 255.255.255.0" loading="lazy"></a><figcaption>On va se focus dans le réseau *192.168.1.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-05.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-05.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-06.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-06.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-07.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-07.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-08.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-08.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure></div></details>
+<details class="note-source" id="migration-base-donnees"><summary><span>Migration de base de données</span><small>95 ligne(s) technique(s) · 20 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">**1. Préparation (10 min)**</span><span class="command-language">sql</span><span class="command-number">Extrait 01</span></div><pre><code>-- =====================================================
+-- TP Benchmark MariaDB
+-- Génération d'une base de données d'environ 5 Go
+-- =====================================================
+
+DROP DATABASE IF EXISTS benchmark_db;
+CREATE DATABASE benchmark_db;
+USE benchmark_db;
+
+-- =====================================================
+-- Table principale
+-- =====================================================
+
+CREATE TABLE big_table (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    created_at DATETIME NOT NULL,
+    user_id INT NOT NULL,
+    status TINYINT NOT NULL,
+    payload LONGTEXT NOT NULL
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- Table temporaire contenant les nombres 1 à 524288
+-- =====================================================
+
+CREATE TABLE numbers (
+    n INT PRIMARY KEY
+) ENGINE=InnoDB;
+
+INSERT INTO numbers VALUES (1);
+
+-- Doublement du nombre de lignes
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+INSERT INTO numbers SELECT n + (SELECT MAX(n) FROM numbers) FROM numbers;
+
+-- On obtient 524 288 lignes
+
+-- =====================================================
+-- Génération des données (~5 Go)
+-- Chaque ligne contient environ 10 Ko
+-- =====================================================
+
+INSERT INTO big_table (
+    created_at,
+    user_id,
+    status,
+    payload
+)
+SELECT
+    NOW(),
+    n,
+    1,
+    REPEAT('X', 10240)
+FROM numbers;
+
+-- =====================================================
+-- Vérification
+-- =====================================================
+
+SELECT COUNT(*) AS nombre_de_lignes
+FROM big_table;
+
+SELECT
+    table_name,
+    ROUND((data_length + index_length) / 1024 / 1024 / 1024, 2) AS taille_gb
+FROM information_schema.tables
+WHERE table_schema = 'benchmark_db';
+
+-- =====================================================
+-- Fin du script
+-- =====================================================</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**1. Préparation (10 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>mysql -u root -p -e "SELECT table_schema, SUM(data_length + index_length)/1024/1024 AS 'Size (MB)' FROM information_schema.tables GROUP BY table_schema;"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**2. Passer la base en lecture seule (5 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>mysql -u root -p -e "SET GLOBAL read_only = ON;"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**2. Passer la base en lecture seule (5 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>mysql -u root -p -e "SHOW VARIABLES LIKE 'read_only';"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**3. Effectuer un dump de la base (20-40 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>mysqldump -u root -p --single-transaction --routines --triggers --all-databases &gt; bdd_dump.sql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**3. Effectuer un dump de la base (20-40 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>gzip bdd_dump.sql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**4. Transférer le dump vers bdd_new (10-30 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>scp bdd_dump.sql.gz root@&lt;HOTE_LAB&gt;:/tmp/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**4. Transférer le dump vers bdd_new (10-30 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>rsync -avz bdd_dump.sql.gz root@&lt;HOTE_LAB&gt;:/tmp/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**5. Arrêter le service MySQL sur bdd1 (5 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>sudo systemctl stop mysql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**5. Arrêter le service MySQL sur bdd1 (5 min)**</span><span class="command-number">Extrait 10</span></div><pre><code>sudo systemctl status mysql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**6. Importer le dump sur bdd_new (30-60 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>gunzip &lt; /tmp/bdd_dump.sql.gz | mysql -u root -p</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**6. Importer le dump sur bdd_new (30-60 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>df -h</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**7. Vérifications post-import (15 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 13</span></div><pre><code>mysql -u root -p -e "SHOW DATABASES;"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**7. Vérifications post-import (15 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 14</span></div><pre><code>mysql -u root -p -e "USE nom_de_la_base; SHOW TABLES; SELECT COUNT(*) FROM une_table;"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**8. Redémarrer bdd1 en lecture/écriture (5 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>sudo systemctl start mysql
+mysql -u root -p -e "SET GLOBAL read_only = OFF;"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**10. Désactiver définitivement bdd1 (5 min)**</span><span class="command-language">bash</span><span class="command-number">Extrait 16</span></div><pre><code>sudo systemctl stop mysql
+sudo systemctl disable mysql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Étapes clés**</span><span class="command-number">Extrait 17</span></div><pre><code>scp</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Étapes clés**</span><span class="command-number">Extrait 18</span></div><pre><code>rsync</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Étapes clés**</span><span class="command-number">Extrait 19</span></div><pre><code>systemctl stop mysql</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Étapes clés**</span><span class="command-number">Extrait 20</span></div><pre><code>mysql -u root -p &lt; bdd_dump.sql</code></pre></article></div></details>
+<details class="note-source" id="sauvegarde-journaux"><summary><span>Sauvegarde et rotation des journaux</span><small>31 ligne(s) technique(s) · 20 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">1. Script de sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>#!/bin/bash
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2. Configuration Logrotate</span><span class="command-language">conf</span><span class="command-number">Extrait 02</span></div><pre><code>/backup/backup.log {
+    daily
+    rotate 20
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0644 root root
+    dateext
+    dateformat -%Y%m%d
+    maxage 20
+}</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server nfs</span><span class="command-number">Extrait 03</span></div><pre><code>su -</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server nfs</span><span class="command-number">Extrait 04</span></div><pre><code>apt update &amp;&amp; apt upgrade</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server nfs</span><span class="command-number">Extrait 05</span></div><pre><code>apt install rsync -y</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server bkp</span><span class="command-number">Extrait 06</span></div><pre><code>ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server bkp</span><span class="command-number">Extrait 07</span></div><pre><code>cat ~/.ssh/id_ed25519.pub</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">server bkp</span><span class="command-number">Extrait 08</span></div><pre><code>nano authorized_keys</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1. Script de sauvegarde</span><span class="command-number">Extrait 09</span></div><pre><code>mkdir /opt/script/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1. Script de sauvegarde</span><span class="command-number">Extrait 10</span></div><pre><code>nano /opt/script/backup.sh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">date du jour</span><span class="command-number">Extrait 11</span></div><pre><code>DATE=$(date +"%d-%m-%Y-%H-%M")</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">dossiers</span><span class="command-number">Extrait 12</span></div><pre><code>TMP="/tmp/backup_nfs"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">dossiers</span><span class="command-number">Extrait 13</span></div><pre><code>DEST="/backup"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">dossiers</span><span class="command-number">Extrait 14</span></div><pre><code>LOG="/backup/backup.log"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">création du dossier temporaire</span><span class="command-number">Extrait 15</span></div><pre><code>mkdir -p $TMP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">récupération des fichiers du serveur NFS</span><span class="command-number">Extrait 16</span></div><pre><code>rsync -az --bwlimit=12500 root@&lt;HOTE_LAB&gt;:/srv/mc/alice/logs/ $TMP &gt;&gt; $LOG 2&gt;&amp;1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">compression en tar.gz</span><span class="command-number">Extrait 17</span></div><pre><code>tar -czf $DEST/backup_nfs_$DATE.tar.gz $TMP &gt;&gt; $LOG 2&gt;&amp;1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">suppression du dossier temporaire</span><span class="command-number">Extrait 18</span></div><pre><code>rm -rf $TMP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">suppression des sauvegardes de plus de 10 minutes</span><span class="command-number">Extrait 19</span></div><pre><code>find $DEST -name "*.tar.gz" -mmin +10 -delete &gt;&gt; $LOG 2&gt;&amp;1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. Tâche Cron</span><span class="command-number">Extrait 20</span></div><pre><code>* * * * *   root    bash /opt/script/backup.sh</code></pre></article></div></details>
+<details class="note-source" id="serveur-web-nfs"><summary><span>Serveur Web et partage NFS</span><small>17 ligne(s) technique(s) · 10 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur WEB*</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>apt install apache2
+apt install php</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur WEB*</span><span class="command-language">sites-enable</span><span class="command-number">Extrait 02</span></div><pre><code>&lt;VirtualHost *:80&gt;
+        DocumentRoot /var/www/html/partage.php
+        ErrorLog ${APACHE_LOG_DIR}/error.log
+        CustomLog ${APACHE_LOG_DIR}/access.log combined
+
+&lt;/VirtualHost&gt;</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur WEB*</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>apt install nfs-common</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur WEB*</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>&lt;HOTE_LAB&gt;:/partage /var/www/html nfs defaults,_netdev 0 0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur NFS*</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>cd /
+mkdir partage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur NFS*</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>chown -R www-data:www-data /partage
+chmod -R 755 /partage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur NFS*</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>/partage &lt;HOTE_LAB&gt;/32(rw,sync,no_subtree_check) #Autorisation de l'addresse IP du serveur Web</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur NFS*</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>exportfs -ra</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur NFS*</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>systemctl restart nfs-server.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">*Serveur WEB*</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>mount -t nfs &lt;HOTE_LAB&gt;:/partage /var/www/html</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (3)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/nfs-server-overview.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/nfs-server-overview.png" alt="Serveur Web et partage NFS — Tableau de bord du serveur de partage NFS" loading="lazy"></a><figcaption>Tableau de bord du serveur de partage NFS</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/nfs-mount-configuration.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/nfs-mount-configuration.png" alt="Serveur Web et partage NFS — Montage du partage NFS sur le serveur web" loading="lazy"></a><figcaption>Montage du partage NFS sur le serveur web</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/nfs-storage-check.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/nfs-storage-check.png" alt="Serveur Web et partage NFS — Vérification du stockage monté sur le serveur web" loading="lazy"></a><figcaption>Vérification du stockage monté sur le serveur web</figcaption></figure></div></details>
+<details class="note-source" id="replication-mariadb"><summary><span>Réplication MariaDB</span><small>43 ligne(s) technique(s) · 3 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Les Commandes Essentielles**</span><span class="command-language">SQL</span><span class="command-number">Extrait 01</span></div><pre><code>-- Création de la base de donnée
+CREATE DATABASE base_test;
+
+-- Se placer dans la base
+USE base_test;
+
+-- Création de table
+CREATE TABLE table_test (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    colone1 VARCHAR(255) NOT NULL
+);
+
+-- Insertion des données fixes
+INSERT INTO table_test (colone1) VALUES ('test 1'), ('test 2');</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Résultat SHOW SLAVE STATUS\G**</span><span class="command-language">SQL</span><span class="command-number">Extrait 02</span></div><pre><code>MariaDB [(none)]&gt; SHOW SLAVE STATUS\G
+
+*************************** 1. row ***************************
+
+                Slave_IO_State: Waiting for master to send event
+
+                   Master_Host: &lt;HOTE_LAB&gt;
+
+                   Master_User: replication
+
+                   Master_Port: 3306
+
+                 Connect_Retry: 60
+
+               Master_Log_File: mysqlcluster-bin.000003
+
+           Read_Master_Log_Pos: 1093
+
+                Relay_Log_File: mysqld-relay-bin.000002
+
+                 Relay_Log_Pos: 562
+
+         Relay_Master_Log_File: mysqlcluster-bin.000003
+
+              Slave_IO_Running: Yes
+
+             Slave_SQL_Running: Yes
+
+   Replicate_Wild_Ignore_Table:
+
+                    Last_Errno: 0
+
+                    Last_Error:
+
+                  Skip_Counter: 0
+
+           Exec_Master_Log_Pos: 1093
+
+               Relay_Log_Space: 872
+
+               Until_Condition: None
+
+                Until_Log_File:
+
+                 Until_Log_Pos: 0
+
+            Master_SSL_Allowed: Yes
+         Seconds_Behind_Master: 0
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">**Résultat SHOW SLAVE STATUS\G**</span><span class="command-number">Extrait 03</span></div><pre><code>``
+
+#### **Etat des services MariaDB**
+![[Pasted image 20260317152257.png]]
+
+#### **Conf MariaDB Serveur1**
+![[Pasted image 20260317152542.png]]
+
+#### **Conf MariaDB Serveur2**
+![[Pasted image 20260317152625.png]]</code></pre></article></div></details><details class="tp-image-gallery"><summary>Captures et schémas (4)</summary><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/replication-mariadb-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/replication-mariadb-01.png" alt="Réplication MariaDB — Résultat SELECT * FROM base_test.table_test" loading="lazy"></a><figcaption>Résultat SELECT * FROM base_test.table_test</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/replication-mariadb-02.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/replication-mariadb-02.png" alt="Réplication MariaDB — Etat des services MariaDB" loading="lazy"></a><figcaption>Etat des services MariaDB</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/replication-mariadb-03.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/replication-mariadb-03.png" alt="Réplication MariaDB — Conf MariaDB Serveur1" loading="lazy"></a><figcaption>Conf MariaDB Serveur1</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/replication-mariadb-04.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/replication-mariadb-04.png" alt="Réplication MariaDB — Conf MariaDB Serveur2" loading="lazy"></a><figcaption>Conf MariaDB Serveur2</figcaption></figure></div></details>
+<details class="note-source" id="audit-durcissement-linux"><summary><span>Audit et durcissement Linux</span><small>115 ligne(s) technique(s) · 51 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">1 - Politique de mot de passe</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>apt install libpam-pwquality</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1 - Politique de mot de passe</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>minlen = 10  #Minimum de charactètes requis
+minclass = 4 #Dit qu'on veut et des chiffres, des charactères spéciaux, minuscule et majuscule
+maxrepeat = 2 #Maximum 2 charactère identique à la suite
+maxclassrepeat = 4 #Maximum 4 charactères du même type a la suite
+dictcheck = 1 #Vérifie dans un dictionnaire si le mdp est connu
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>apt install openssh-server</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>groupadd client</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>id alice</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>chown root:root /srv/mc
+chmod 755 /srv/mc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>chown root:root /srv/mc/alice
+chmod 755 /srv/mc/alice</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>mkdir -p /srv/mc/alice/fichiers
+chown alice:alice /srv/mc/alice/fichiers</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>Match User alice
+    ChrootDirectory /srv/mc/alice
+    ForceCommand internal-sftp
+    X11Forwarding no
+    PasswordAuthentication yes
+    AllowTcpForwarding no</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>sshd -t
+systemctl restart ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3 - Mise à jour</span><span class="command-number">Extrait 11</span></div><pre><code>apt update
+apt upgrade</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>sudo apt-get install -y wget gnupg apt-transport-https
+#Ajout de la clé de signature du dépôt Trivy 
+wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | tee /usr/share/keyrings/trivy.gpg &gt; /dev/null
+# 3. Ajout du dépôt APT 
+echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
+# 4. Mise à jour et installation de Trivy 
+apt-get update 
+apt-get install -y trivy</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-number">Extrait 13</span></div><pre><code>sudo apt install fail2ban </code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 14</span></div><pre><code>[sshd] 
+enabled = true 
+port = ssh 
+backend = systemd # Indiquer explicitement à Fail2Ban de lire les logs directement depuis systemd
+
+# Paramètres restrictifs contre le brute force
+maxretry = 3 
+findtime = 10m 
+bantime = 1h</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>systemctl restart fail2ban
+systemctl enable fail2ban</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 16</span></div><pre><code>groupadd backupuser
+useradd -m -g backupuser -s /usr/sbin/nologin backupuser
+chown root:root /srv/
+mkdir /srv/sauvegardes
+chown backupuser:backupuser /srv/sauvegardes</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 17</span></div><pre><code>Match Group backupuser
+    ChrootDirectory /srv/
+    ForceCommand internal-sftp
+    X11Forwarding no
+    PasswordAuthentication no
+    PubkeyAuthentication yes
+    AllowTcpForwarding no</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 18</span></div><pre><code>ssh-keygen -t ed25519</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">shell</span><span class="command-number">Extrait 19</span></div><pre><code>mkdir -p /home/backupuser/.ssh
+echo "CLE_PUBLIQUE" &gt;&gt; /home/backupuser/.ssh/authorized_keys
+chown -R backupuser:backupuser /home/backupuser/.ssh
+chmod 700 /home/backupuser/.ssh 
+chmod 600 /home/backupuser/.ssh/authorized_keys</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 20</span></div><pre><code>backupHost="&lt;HOTE_LAB&gt;"
+backupUser="backupuser"
+pathFile="/sauvegardes/$id-$(date +%F-%H-%M).dd"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 21</span></div><pre><code>sudo crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">cron</span><span class="command-number">Extrait 22</span></div><pre><code>* * * * * /usr/bin/chattr \+i /srv/sauvegardes/*</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 23</span></div><pre><code>nano test.py
+lsattr test.py # affichage de "-----i------" au bout d'une minute</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-number">Extrait 24</span></div><pre><code>sudo systemctl restart ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1. Installation</span><span class="command-language">bash</span><span class="command-number">Extrait 25</span></div><pre><code>sudo apt update
+sudo apt install rkhunter -y`</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1. Installation</span><span class="command-language">bash</span><span class="command-number">Extrait 26</span></div><pre><code>wget https://sourceforge.net/projects/rkhunter/files/rkhunter/1.4.6/rkhunter-1.4.6.tar.gz
+tar -xzf rkhunter-1.4.6.tar.gz
+cd rkhunter-1.4.6
+sudo ./installer.sh --install</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 27</span></div><pre><code>sudo rkhunter --versioncheck</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 28</span></div><pre><code>sudo rkhunter --update</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 29</span></div><pre><code>sudo rkhunter --propupd</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 30</span></div><pre><code>sudo rkhunter --checkall</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 31</span></div><pre><code>sudo rkhunter --check --sk</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 32</span></div><pre><code>sudo rkhunter --list</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 33</span></div><pre><code>sudo cat /var/log/rkhunter.log</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.4. Exemple</span><span class="command-language">bash</span><span class="command-number">Extrait 34</span></div><pre><code>[Commande destructive omise : permissions récursives sur la racine]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.4. Exemple</span><span class="command-language">bash</span><span class="command-number">Extrait 35</span></div><pre><code>chmod: modification des droits de '/proc/fs/nfsd': Opération non permise
+chmod: modification des droits de '/proc/sys': Opération non permise
+chmod: modification des droits de '/proc/sys/abi': Opération non permise
+chmod: modification des droits de '/proc/sys/abi/vsyscall32': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_enabled': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_name': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_version': Opération non permise
+chmod: modification des droits de '/proc/sys/debug': Opération non permise
+chmod: modification des droits de '/proc/sys/debug/exception-trace': Opération non permise
+chmod: modification des droits de '/proc/sys/debug/kprobes-optimization': Opération non permise
+chmod: modification des droits de '/proc/sys/dev': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/hpet': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/hpet/max-user-freq': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/mac_hid': Opération non permise</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.5. Automatisation via CRON</span><span class="command-language">bash</span><span class="command-number">Extrait 36</span></div><pre><code>sudo crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.5. Automatisation via CRON</span><span class="command-language">bash</span><span class="command-number">Extrait 37</span></div><pre><code>0 3 * * * /usr/bin/rkhunter --check --sk --report-warnings-only | mail -s "[rkhunter] Rapport quotidien - $(hostname)" admin@domaine.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1.2. Comment il fonctionne ?</span><span class="command-number">Extrait 38</span></div><pre><code>ls</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1.2. Comment il fonctionne ?</span><span class="command-number">Extrait 39</span></div><pre><code>netstat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2.1 C'est quoi ?</span><span class="command-number">Extrait 40</span></div><pre><code>RKHunter (Rootkit Hunter) est un outil open source, gratuit, disponible sous licence GPL. Créé en 2003 par Michael Boelen, il est aujourd'hui maintenu par la communauté et largement utilisé dans les environnements Linux professionnels.</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 41</span></div><pre><code>UPDATE_MIRRORS=1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 42</span></div><pre><code>DB_UPDATE=1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 43</span></div><pre><code>ALLOWHIDDENDIR=/chemin/vers/repertoire</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 44</span></div><pre><code>ALLOWHIDDENFILE=/chemin/vers/fichier</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 45</span></div><pre><code>SCRIPTWHITELIST=/chemin/vers/script</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 46</span></div><pre><code>DISABLE_TESTS=&lt;liste_de_tests&gt;</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 47</span></div><pre><code>PORT_WHITELIST="22 80 443"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 48</span></div><pre><code>ALLOW_SSH_ROOT_USER=0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 49</span></div><pre><code>ALLOW_SSH_PROT_V1=0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1. Conclusion</span><span class="command-number">Extrait 50</span></div><pre><code>Rkhunter est :</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2.  RKHunter dans une stratégie de défense en profondeur</span><span class="command-number">Extrait 51</span></div><pre><code>RKHunter ne doit pas être utilisé seul. Il s'intègre dans une stratégie de sécurité multicouche :</code></pre></article></div></details>
+<details class="note-source" id="snapshot-sauvegarde"><summary><span>Snapshots LVM et sauvegarde/restauration</span><small>48 ligne(s) technique(s) · 27 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>ssh-keygen -t rsa -b 4096</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>dd if=/dev/debian-vg/sauvegarde status=progress | ssh root@10.4.X.X "dd of=/dev/debian-vg/srv-mc"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>lvcreate --name sauvegarde-$(date +%F-%H-%M) -L 2G -s /dev/debian-vg/srv-mc
+dd if=/dev/debian-vg/sauvegarde | ssh root@10.4.X.X "dd of=/dev/debian-vg/sauvegarde"
+ssh root@10.4.X.X "dd if=/dev.debian-vg/sauvegarde of=/dev/debian-vg/srv-mc"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🧊 1. Création du snapshot (à chaud)</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>lvcreate --name archive-$(date +%F-%H-%M) -L 64G -s /media</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">⛔ 2. Arrêt du service</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>systemctl stop minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">📦 3. Démontage du système de fichiers</span><span class="command-number">Extrait 06</span></div><pre><code>umount /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-language">Voir</span><span class="command-number">Extrait 07</span></div><pre><code>lsof /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-number">Extrait 08</span></div><pre><code>cd ..</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔁 4. Restauration du snapshot</span><span class="command-number">Extrait 09</span></div><pre><code>lvconvert --merge /dev/debian-vg/sauvegarde-2026-02-27-15-43</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔁 4. Restauration du snapshot</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>lvs</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔗 5. Remontage du système de fichiers</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>mount /dev/debian-vg/srv-mc /srv/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">▶️ 6. Redémarrage du service</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>systemctl start minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🛡️ Cohérence des données</span><span class="command-language">bash</span><span class="command-number">Extrait 13</span></div><pre><code>screen -S minecraft -X stuff "save-all\n"  
+screen -S minecraft -X stuff "save-off\n"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🛡️ Cohérence des données</span><span class="command-number">Extrait 14</span></div><pre><code>screen -S minecraft -X stuff "save-on\n"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Tips</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>journalctl -fu minecraft #affiche la console java de minecraft (lecture seule)</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🧹 Nettoyage des snapshots</span><span class="command-number">Extrait 16</span></div><pre><code>lvremove /dev/debian-vg/sauvegarde-XXXX</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2. Echange de clé ssh</span><span class="command-language">bash</span><span class="command-number">Extrait 17</span></div><pre><code>ssh-keygen -t ed25519</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV PROD</span><span class="command-language">bash</span><span class="command-number">Extrait 18</span></div><pre><code>allow-hotplug enp7s0
+iface enp7s0 inet static
+        address 192.168.0.1/24
+iface enp7s0 inet6 static
+        address fd0d::1/64</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV BACKUP</span><span class="command-language">bash</span><span class="command-number">Extrait 19</span></div><pre><code>allow-hotplug enp7s0
+iface enp7s0 inet static
+        address 192.168.0.2/24
+iface enp7s0 inet6 static
+        address fd0d::2/64</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">⛔ 2. Arrêt du service</span><span class="command-language">bash</span><span class="command-number">Extrait 20</span></div><pre><code>systemctl stop minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">📦 3. Démontage du système de fichiers</span><span class="command-number">Extrait 21</span></div><pre><code>umount /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-language">Voir</span><span class="command-number">Extrait 22</span></div><pre><code>lsof /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 23</span></div><pre><code>#!/bin/bash
+
+# variable
+backup="/dev/debian-vg/sauvegarde"
+present="/dev/debian-vg/srv-mc"
+
+# enleve l'ancien snapshot
+lvremove $backup -y 
+
+# créer le snapshot
+lvcreate --name sauvegarde -L 2G -s $present 
+# copie le snapshot à traver SSH 
+dd if=$backup status=progress |ssh root@192.168.0.2 "dd of=$present"
+ssh root@192.168.0.2 "cp "</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 24</span></div><pre><code>chmod 700 /opt/backup.sh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 25</span></div><pre><code>crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">m h  dom mon dow   command</span><span class="command-language">bash</span><span class="command-number">Extrait 26</span></div><pre><code>*/7 * * * * /opt/backup.sh # Toute les 15 min</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV PROD</span><span class="command-number">Extrait 27</span></div><pre><code>systemctl restart networking</code></pre></article></div></details>
+<details class="note-source" id="droits-posix"><summary><span>Droits et permissions POSIX</span><small>53 ligne(s) technique(s) · 9 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>ssh -p 22 user0@&lt;HOTE_LAB&gt;</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>su -
+[SECRET MASQUÉ]
+mkdir /srv/mc/client</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>mkdir alice backup_local boites_a_idees dylan ressources</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>useradd antoine 
+useradd tic
+useradd tac</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>groupadd staff_members</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>groupadd McUser</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>usermod -aG staff_members tic
+usermod -aG staff_members tac</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>chown alice:alice alice
+chmod 770 alice
+
+chown sauvegarde:staff_members backup_local
+chmod 755 backup_local
+
+chown root:McUser boites_a_idees
+chmod 730 boites_a_idees
+
+chown dylan:dylan dylan
+chmod 770 dylan
+
+chown root:staff_members ressources
+chmod 775 ressources</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">TD Droit posix simple (suite TP précédent)</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>root@debian:/srv/mc/client# ls -l ; tree . ; for i in {alice,dylan,antoine,tic,tac,sauvegarde}; do id $i ; done
+total 0
+drwxrwx--- 1 alice      alice     64  9 oct.  00:29 alice
+drwxr-x--- 1 sauvegarde staffgrp 112  9 oct.  00:30 backup_local
+drwx-wx--- 1 root       mcUser    38  9 oct.  00:27 boites_a_idees
+drwxrwx--- 1 dylan      dylan     42  9 oct.  00:31 dylan
+drwxrwxr-x 1 root       staffgrp  68  9 oct.  00:31 ressources
+.
+├── alice
+│   └── données_personnelles_d'alice...
+├── backup_local
+│   ├── sauvegarde1
+│   ├── sauvegarde2
+│   ├── sauvegarde3
+│   ├── sauvegarde4
+│   └── sauvegarde48
+├── boites_a_idees
+│   └── proposition_d'alice
+├── dylan
+│   ├── données_de_dylan
+│   └── test
+└── ressources
+    ├── kitpress.zip
+    └── modding_guidelines.pdf
+
+6 directories, 11 files
+uid=999(alice) gid=996(alice) groupes=996(alice),1007(mcUser)
+uid=1001(dylan) gid=1001(dylan) groupes=1001(dylan),1007(mcUser)
+uid=1002(antoine) gid=1002(antoine) groupes=1002(antoine),996(alice)
+uid=1003(tic) gid=1003(tic) groupes=1003(tic),996(alice),1001(dylan),1005(staffgrp),1007(mcUser)
+uid=1004(tac) gid=1004(tac) groupes=1004(tac),996(alice),1001(dylan),1005(staffgrp),1007(mcUser)
+uid=1005(sauvegarde) gid=1006(sauvegarde) groupes=1006(sauvegarde),996(alice),1001(dylan)</code></pre></article></div></details>
+<details class="note-source" id="conteneurisation-docker"><summary><span>Conteneurisation avec Docker</span><small>24 ligne(s) technique(s) · 15 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">shell</span><span class="command-number">Extrait 01</span></div><pre><code>ssh -p 22 user0@&lt;IPV6_LAB&gt;</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Utilisation de debootstrap</span><span class="command-language">shell</span><span class="command-number">Extrait 02</span></div><pre><code>apt install debootstrap 
+
+debootstrap --verbose --arch amd64 stable /srv/mc/bob/ http://ftp.fr.debian.org/debian </code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Utilisation de debootstrap</span><span class="command-language">shell</span><span class="command-number">Extrait 03</span></div><pre><code>chroot /srv/mc/bob/ #Mets la racinen dans le dossier du conteneur deb13</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Installation de openjdk-21 pour le srv minecraft</span><span class="command-language">Error</span><span class="command-number">Extrait 04</span></div><pre><code>/proc/ is not mounted, but required for successful operation of systemd-tmpfiles. Please mount /proc/. Alternatively, consider using the --root= or --image= switches</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Installation de openjdk-21 pour le srv minecraft</span><span class="command-language">shell</span><span class="command-number">Extrait 05</span></div><pre><code>mount --bind /proc/ /srv/mc/bob/proc/
+mount --bind /sys/ /srv/mc/bob/sys/
+mount --bind /dev/ /srv/mc/bob/dev/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lancer l'image de docker déjà présente sur la vm :</span><span class="command-language">shell</span><span class="command-number">Extrait 06</span></div><pre><code>docker image ls #voir les images présente sur le système
+docker pull $image #installer l'image
+docker run --name alice -p 255565:25565 -d minecraft:1   #lancer l'image
+docker build #créer une nouvelle image modifiée
+docker exec #envoie une commande dans le docker
+docker run -it $conteneurName /bin/bash
+docker container ls -all # voir tout les conteneurs dont les actifs</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lancer l'image de docker déjà présente sur la vm :</span><span class="command-language">shell</span><span class="command-number">Extrait 07</span></div><pre><code>docker logs alice</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">copier le projet</span><span class="command-number">Extrait 08</span></div><pre><code>cp -r /opt/tp/minecraft /opt/tp/minecraft\:1.21.10</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">modifier le code de l'application</span><span class="command-number">Extrait 09</span></div><pre><code>wget "https://cdn.d1.champatux.fr/server.1.21.10.jar"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">modifier le code de l'application</span><span class="command-number">Extrait 10</span></div><pre><code>mv server.1.21.10.jar server.jar</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">run pour tester l'image</span><span class="command-number">Extrait 11</span></div><pre><code>docker run --name test -p 25566:25565 -d minecraft:1.21.10</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sauvegarder les données dans un Volume</span><span class="command-number">Extrait 12</span></div><pre><code>docker run -p 25565:25565 -d --name alice -v alice:/srv/world minecraft:XXX</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sauvegarder les données dans un Volume</span><span class="command-number">Extrait 13</span></div><pre><code>docker compose logs -f</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sauvegarder les données dans un Volume</span><span class="command-number">Extrait 14</span></div><pre><code>docker compose up -d --build</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sauvegarder les données dans un Volume</span><span class="command-number">Extrait 15</span></div><pre><code>docker attach mc-kitpvp</code></pre></article></div></details></section>
+    <section class="article-section"><h2>Sélection des contenus</h2><p>Une fiche détaillée est conservée à partir de 15 lignes techniques. Les sujets moins fournis sont synthétisés dans le tableau E5. Les notes contenant des identifiants, des données personnelles ou des techniques de porte dérobée ne sont pas reproduites.</p></section>
+    <p class="article-disclaimer">15 thèmes détaillés · 241 blocs de code · 47 commandes hors bloc. Les commandes et configurations sont des exemples pédagogiques ; adapte-les uniquement à un environnement autorisé.</p>
+  </article></main>
+  <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="../travaux.html">Travaux & TP</a><a href="#contenu">Retour en haut ↑</a></footer>
+</body>
+</html>

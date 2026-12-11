@@ -20,6 +20,151 @@
   </ol></section>
   <section class="article-section"><h2>Vérifications</h2><ul class="check-list"><li>Le client reçoit une configuration IP du serveur DHCP.</li><li>La résolution DNS du contrôleur de domaine fonctionne.</li><li>Le poste apparaît dans le domaine et l’ouverture de session de test est possible.</li><li>La GPO s’applique uniquement au périmètre prévu ; les résultats sont contrôlés côté client.</li></ul></section>
   <section class="article-section learning"><h2>Ce que j’en retiens</h2><p>Un domaine opérationnel dépend de la cohérence entre DNS, DHCP et l’annuaire. La portée d’une GPO est déterminée par son lien et son filtrage : il faut donc vérifier les comptes, les OU et le résultat appliqué, plutôt que supposer qu’une stratégie s’étend à tous les objets.</p></section>
+  <!-- BEGIN GENERATED SOURCE COMMANDS -->
+  <section class="article-section source-command-section"><h2>Commandes et configurations du TP</h2><p>Extraits techniques regroupés par thème ; les noms de personnes et informations d’accès ont été masqués.</p><details class="note-source" id="active-directory-gpo"><summary><span>Active Directory et stratégies de groupe</span><small>143 ligne(s) technique(s) · 80 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Domaine Active Directory</span><span class="command-language">txt</span><span class="command-number">Extrait 01</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1 Configuration réseau du serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 02</span></div><pre><code>Panneau de configuration
+→ Centre Réseau et partage
+	→ Modifier les paramètres de la carte</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2 Renommer le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 03</span></div><pre><code>Paramètres système avancés
+→ Nom de l’ordinateur</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2 Renommer le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 04</span></div><pre><code>G7serveur1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 05</span></div><pre><code>Gestionnaire de serveur
+→ Ajouter des rôles et fonctionnalités</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 06</span></div><pre><code>Installation basée sur un rôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1 Installation du rôle AD DS</span><span class="command-language">txt</span><span class="command-number">Extrait 07</span></div><pre><code>Services de domaine Active Directory (AD DS)</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 08</span></div><pre><code>Notification
+→ Promouvoir ce serveur en contrôleur de domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 09</span></div><pre><code>Ajouter une nouvelle forêt</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2 Promotion du serveur en contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 10</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.1 Installation du rôle DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 11</span></div><pre><code>Gestionnaire de serveur
+→ Ajouter des rôles
+	→ Serveur DHCP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.2 Autorisation DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 12</span></div><pre><code>Assistant DHCP
+→ Autoriser</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5.3 Création de l’étendue DHCP</span><span class="command-language">txt</span><span class="command-number">Extrait 13</span></div><pre><code>Outils
+→ DHCP</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.1 Vérification du DHCP</span><span class="command-language">cmd</span><span class="command-number">Extrait 14</span></div><pre><code>ipconfig /all</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.2 Tests réseau</span><span class="command-language">cmd</span><span class="command-number">Extrait 15</span></div><pre><code>ping 10.0.70.254
+ping 10.0.70.200
+ping 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.3 Résolution DNS</span><span class="command-language">cmd</span><span class="command-number">Extrait 16</span></div><pre><code>nslookup google.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6.3 Résolution DNS</span><span class="command-language">txt</span><span class="command-number">Extrait 17</span></div><pre><code>DNS
+→ Propriétés du serveur
+	→ Redirecteurs
+		→ 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 18</span></div><pre><code>Paramètres système
+→ Renommer ce PC (avancé)
+	→ Domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 19</span></div><pre><code>bts2526.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. Jonction du poste au domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 20</span></div><pre><code>Administrateur</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification</span><span class="command-language">cmd</span><span class="command-number">Extrait 21</span></div><pre><code>ipconfig /renew</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification</span><span class="command-language">cmd</span><span class="command-number">Extrait 22</span></div><pre><code>ipconfig /all</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur station1</span><span class="command-language">txt</span><span class="command-number">Extrait 23</span></div><pre><code>testloc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur station1</span><span class="command-language">txt</span><span class="command-number">Extrait 24</span></div><pre><code>password</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 25</span></div><pre><code>Outils
+→ Utilisateurs et ordinateurs Active Directory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 26</span></div><pre><code>test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Sur le serveur</span><span class="command-language">txt</span><span class="command-number">Extrait 27</span></div><pre><code>password</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 28</span></div><pre><code>secpol.msc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 29</span></div><pre><code>Stratégies locales
+→ Attribution des droits utilisateur
+	→ Modifier l’heure du système</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.2 Autoriser la modification de l’heure</span><span class="command-language">txt</span><span class="command-number">Extrait 30</span></div><pre><code>testloc
+test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.3 Test d’ouverture de session sur le contrôleur de domaine</span><span class="command-language">txt</span><span class="command-number">Extrait 31</span></div><pre><code>bts2526\test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 32</span></div><pre><code>secpol.msc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 33</span></div><pre><code>Stratégies locales
+→ Attribution des droits utilisateur
+	→ Autoriser l’ouverture de session locale</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.4 Autoriser l’ouverture de session</span><span class="command-language">txt</span><span class="command-number">Extrait 34</span></div><pre><code>test</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">9.5 Forcer les stratégies de groupe</span><span class="command-language">cmd</span><span class="command-number">Extrait 35</span></div><pre><code>gpupdate /force</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.1 Création de l’OU Departement</span><span class="command-language">txt</span><span class="command-number">Extrait 36</span></div><pre><code>Utilisateurs et ordinateurs Active Directory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.1 Création de l’OU Departement</span><span class="command-language">txt</span><span class="command-number">Extrait 37</span></div><pre><code>OU : Departement</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.2 Création des utilisateurs</span><span class="command-language">txt</span><span class="command-number">Extrait 38</span></div><pre><code>ens1
+ens2
+ens3
+ens4
+ens5</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">10.2 Création des utilisateurs</span><span class="command-language">txt</span><span class="command-number">Extrait 39</span></div><pre><code>ensAdmin</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 40</span></div><pre><code>Gestion de stratégie de groupe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 41</span></div><pre><code>Suppression_Run</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.1 Création de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 42</span></div><pre><code>Departement</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.2 Paramètre de stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 43</span></div><pre><code>Configuration utilisateur
+→ Stratégies
+	→ Modèles d’administration
+		→ Menu Démarrer et barre des tâches
+			→ Supprimer le menu Exécuter du menu Démarrer</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.2 Paramètre de stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 44</span></div><pre><code>Activé</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.3 Application de la GPO</span><span class="command-language">cmd</span><span class="command-number">Extrait 45</span></div><pre><code>gpupdate /force</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">11.3 Application de la GPO</span><span class="command-language">txt</span><span class="command-number">Extrait 46</span></div><pre><code>ens1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Méthode</span><span class="command-language">txt</span><span class="command-number">Extrait 47</span></div><pre><code>Blocage de l’héritage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Méthode</span><span class="command-language">txt</span><span class="command-number">Extrait 48</span></div><pre><code>Filtrage de sécurité</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 49</span></div><pre><code>Suppression_Run_Global</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 50</span></div><pre><code>Supprimer le menu Exécuter</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exemple</span><span class="command-language">txt</span><span class="command-number">Extrait 51</span></div><pre><code>Departement
+→ Bloquer l’héritage</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Création du compte [NOM MASQUÉ]</span><span class="command-language">txt</span><span class="command-number">Extrait 52</span></div><pre><code>[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Modification de la stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 53</span></div><pre><code>Configuration ordinateur
+→ Paramètres Windows
+	→ Paramètres de sécurité
+		→ Stratégies locales
+			→ Attribution des droits utilisateur
+				→ Ajouter des stations au domaine</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Modification de la stratégie</span><span class="command-language">txt</span><span class="command-number">Extrait 54</span></div><pre><code>[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Test</span><span class="command-language">txt</span><span class="command-number">Extrait 55</span></div><pre><code>bts2526\[NOM MASQUÉ]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.1 Organisation des OU</span><span class="command-language">txt</span><span class="command-number">Extrait 56</span></div><pre><code>bts2526.fr
+│
+├── Personnel
+│   ├── Enseignants
+│   └── Administratif
+│
+└── Etudiants
+    ├── 2BTSSIO
+    ├── 1BTSSIOG1
+    └── 1BTSSIOG2</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.2 GPO interdiction changement mot de passe</span><span class="command-language">txt</span><span class="command-number">Extrait 57</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Système
+		→ Ctrl+Alt+Suppr
+			→ Supprimer Modifier un mot de passe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.2 GPO interdiction changement mot de passe</span><span class="command-language">txt</span><span class="command-number">Extrait 58</span></div><pre><code>Etudiants</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.3 Fond d’écran Mont Blanc</span><span class="command-language">txt</span><span class="command-number">Extrait 59</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Bureau
+		→ Bureau
+			→ Papier peint du bureau</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.3 Fond d’écran Mont Blanc</span><span class="command-language">txt</span><span class="command-number">Extrait 60</span></div><pre><code>\\serveur\partage\montblanc.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.4 Restriction lecteurs réseau</span><span class="command-language">txt</span><span class="command-number">Extrait 61</span></div><pre><code>Configuration utilisateur
+→ Modèles d’administration
+	→ Explorateur Windows</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">16.4 Restriction lecteurs réseau</span><span class="command-language">txt</span><span class="command-number">Extrait 62</span></div><pre><code>1BTSSIOG1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">G1</span><span class="command-language">txt</span><span class="command-number">Extrait 63</span></div><pre><code>automne.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">G2</span><span class="command-language">txt</span><span class="command-number">Extrait 64</span></div><pre><code>colline.jpg</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">sec1</span><span class="command-language">txt</span><span class="command-number">Extrait 65</span></div><pre><code>Réinitialiser les mots de passe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">sec1</span><span class="command-language">txt</span><span class="command-number">Extrait 66</span></div><pre><code>OU Etudiants
+	→ Délégation de contrôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">ens1</span><span class="command-language">txt</span><span class="command-number">Extrait 67</span></div><pre><code>Délégation de contrôle</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">ens1</span><span class="command-language">txt</span><span class="command-number">Extrait 68</span></div><pre><code>Gestion de stratégie de groupe</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 69</span></div><pre><code>C:\Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 70</span></div><pre><code>Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.1 Création du partage</span><span class="command-language">txt</span><span class="command-number">Extrait 71</span></div><pre><code>Utilisateurs authentifiés : Lecture</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.2 Création du script</span><span class="command-language">txt</span><span class="command-number">Extrait 72</span></div><pre><code>mapZ.bat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.2 Création du script</span><span class="command-language">bat</span><span class="command-number">Extrait 73</span></div><pre><code>net use Z: \\G7serveur1\Applications</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.3 Emplacement du script</span><span class="command-language">txt</span><span class="command-number">Extrait 74</span></div><pre><code>\\bts2526.fr\SYSVOL\bts2526.fr\scripts</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.4 Affectation du script</span><span class="command-language">txt</span><span class="command-number">Extrait 75</span></div><pre><code>Configuration utilisateur
+→ Paramètres Windows
+	→ Scripts
+		→ Ouverture de session</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.4 Affectation du script</span><span class="command-language">txt</span><span class="command-number">Extrait 76</span></div><pre><code>mapZ.bat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">17.5 Vérification</span><span class="command-language">txt</span><span class="command-number">Extrait 77</span></div><pre><code>Z:\</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Réseau</span><span class="command-language">cmd</span><span class="command-number">Extrait 78</span></div><pre><code>ipconfig /all
+ipconfig /renew
+ping 8.8.8.8
+nslookup google.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Active Directory</span><span class="command-language">cmd</span><span class="command-number">Extrait 79</span></div><pre><code>gpupdate /force
+gpresult /r</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Vérification DNS</span><span class="command-language">cmd</span><span class="command-number">Extrait 80</span></div><pre><code>nslookup bts2526.fr</code></pre></article></div></details><div class="tp-image-gallery"><h3>Captures et schémas</h3><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/active-directory-gpo-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/active-directory-gpo-01.png" alt="Active Directory et stratégies de groupe — Est-ce possible ?" loading="lazy"></a><figcaption>Est-ce possible ?</figcaption></figure></div></div></section>
+  <!-- END GENERATED SOURCE COMMANDS -->
   <p class="article-disclaimer">Domaine et identifiants réels omis ; cette fiche décrit un exercice réalisé dans un environnement pédagogique isolé.</p>
   <a class="next-link" href="vlan-reseau.html">TP suivant : segmentation VLAN <span>→</span></a>
 </article></main>

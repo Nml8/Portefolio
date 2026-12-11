@@ -12,5 +12,363 @@
 <li><span class="step-number">06</span><div><h3>Configurer l’adressage dynamique</h3><p>Créer les étendues DHCP pour les réseaux clients, définir la passerelle et le DNS, puis exclure les adresses réservées aux interfaces, serveurs et équipements fixes.</p></div></li>
 <li><span class="step-number">07</span><div><h3>Valider et documenter</h3><p>Contrôler l’état des interfaces et des VLAN, vérifier l’adresse obtenue par un client et tester la connectivité autorisée entre segments. Documenter aussi les communications qui doivent rester séparées.</p></div></li></ol></section>
 <section class="article-section"><h2>Contrôles importants</h2><ul class="check-list"><li>Chaque sous-réseau est assez grand et ne chevauche pas les autres.</li><li>Le VLAN du port client correspond à son usage.</li><li>Les trunks transportent uniquement les VLAN utiles.</li><li>Passerelles, pools DHCP et routes correspondent au plan d’adressage validé.</li></ul></section>
-<section class="article-section learning"><h2>Ce que j’en retiens</h2><p>La segmentation commence par une bonne analyse des besoins et un plan d’adressage cohérent. Un VLAN améliore l’organisation et limite les domaines de diffusion, mais le contrôle des échanges entre VLAN doit aussi être pensé et testé.</p></section><p class="article-disclaimer">Les configurations et adresses précises du sujet ne sont pas publiées ; cette fiche présente la méthode de travail.</p><a class="next-link" href="web-nfs.html">TP suivant : serveur Web & NFS <span>→</span></a></article></main>
+<section class="article-section learning"><h2>Ce que j’en retiens</h2><p>La segmentation commence par une bonne analyse des besoins et un plan d’adressage cohérent. Un VLAN améliore l’organisation et limite les domaines de diffusion, mais le contrôle des échanges entre VLAN doit aussi être pensé et testé.</p></section><!-- BEGIN GENERATED SOURCE COMMANDS -->
+  <section class="article-section source-command-section"><h2>Commandes et configurations du TP</h2><p>Extraits techniques regroupés par thème ; les noms de personnes et informations d’accès ont été masqués.</p><details class="note-source" id="plan-adressage-reseau"><summary><span>Plan d’adressage et configuration réseau</span><small>114 ligne(s) technique(s) · 16 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. Configuration de base du Routeur Cisco</span><span class="command-number">Extrait 01</span></div><pre><code>enable  
+configure terminal  
+hostname R-SITE2  
+banner motd # ACCES RESERVE - SITE ENTREPRISE #  
+enable secret [SECRET MASQUÉ]
+line console 0  
+password [SECRET MASQUÉ]
+login    
+line vty 0 4  
+password [SECRET MASQUÉ]
+login  
+transport input ssh    
+service password-encryption</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4. Configuration des interfaces</span><span class="command-number">Extrait 02</span></div><pre><code>interface GigabitEthernet0/0  
+no shutdown  
+interface GigabitEthernet0/0.10  
+encapsulation dot1Q 10  
+
+ip address 192.168.2.1 255.255.255.128  
+interface GigabitEthernet0/0.20  
+encapsulation dot1Q 20  
+
+ip address 192.168.2.129 255.255.255.128  
+interface GigabitEthernet0/0.30  
+encapsulation dot1Q 30  
+
+ip address 192.168.3.1 255.255.255.224  
+  
+interface GigabitEthernet0/0.40  
+encapsulation dot1Q 40  
+ip address 192.168.3.33 255.255.255.248  
+  
+interface GigabitEthernet0/0.50  
+encapsulation dot1Q 50  
+ip address 192.168.3.41 255.255.255.248  
+  
+interface GigabitEthernet0/0.60  
+encapsulation dot1Q 60  
+ip address 192.168.3.49 255.255.255.240</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4. Configuration des interfaces</span><span class="command-number">Extrait 03</span></div><pre><code>interface GigabitEthernet0/1  
+ip address 172.16.0.5 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5. Configuration des routes statiques</span><span class="command-number">Extrait 04</span></div><pre><code>ip route 192.168.1.0 255.255.255.0 172.16.0.6  
+ip route 192.168.4.0 255.255.252.0 172.16.0.6  
+ip route 192.168.0.0 255.255.255.0 172.16.0.6
+ip route 0.0.0.0 0.0.0.0 172.16.0.6</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Pool Utilisateurs</span><span class="command-number">Extrait 05</span></div><pre><code>ip dhcp pool USERS  
+network 192.168.2.0 255.255.255.128  
+default-router 192.168.2.1  
+dns-server 8.8.8.8 8.8.4.4</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Pool Téléphones</span><span class="command-number">Extrait 06</span></div><pre><code>ip dhcp pool VOIP  
+network 192.168.2.128 255.255.255.128  
+default-router 192.168.2.129  
+dns-server 8.8.8.8 8.8.4.4</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Exclusions</span><span class="command-number">Extrait 07</span></div><pre><code>ip dhcp excluded-address 192.168.2.1 192.168.2.9  
+ip dhcp excluded-address 192.168.2.129 192.168.2.137</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">7. SSH</span><span class="command-number">Extrait 08</span></div><pre><code>ip domain-name entreprise.local  
+crypto key generate rsa
+transport input ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Configuration</span><span class="command-number">Extrait 09</span></div><pre><code>enable  
+configure terminal  
+hostname SW1
+
+vlan 10  
+vlan 20  
+vlan 30  
+vlan 40  
+vlan 50  
+vlan 60
+
+ interface GigabitEthernet0/1  
+switchport mode trunk  
+switchport trunk allowed vlan 10,20,30,40,50,60  
+no shutdown
+
+interface GigabitEthernet0/2  
+switchport mode trunk  
+switchport trunk allowed vlan 30,40,50,60  
+no shutdown
+ 
+interface GigabitEthernet0/3  
+switchport mode trunk  
+switchport trunk allowed vlan 10,20  
+no shutdown
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2. ROUTEUR VLAN USERS + VOIP (SW2 / ROUTEUR DISTRIB)</span><span class="command-number">Extrait 10</span></div><pre><code>hostname R-ACCESS  
+  
+interface G0/0  
+no shutdown  
+  
+interface G0/0.10  
+encapsulation dot1Q 10  
+ip address 192.168.2.1 255.255.255.128  
+  
+interface G0/0.20  
+encapsulation dot1Q 20  
+ip address 192.168.2.129 255.255.255.128
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lien vers routeur principal</span><span class="command-number">Extrait 11</span></div><pre><code>interface G0/1  
+ip address 192.168.2.2 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Route par défaut</span><span class="command-number">Extrait 12</span></div><pre><code>ip route 0.0.0.0 0.0.0.0 192.168.2.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">DHCP R2</span><span class="command-number">Extrait 13</span></div><pre><code>ip dhcp pool USERS  
+network 192.168.2.0 255.255.255.128  
+default-router 192.168.2.1  
+dns-server 8.8.8.8  
+  
+ip dhcp pool VOIP  
+network 192.168.2.128 255.255.255.128  
+default-router 192.168.2.129  
+dns-server 8.8.8.8</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. ROUTEUR INFRA (INDUS / SERVEURS / PRINT / ADMIN)</span><span class="command-number">Extrait 14</span></div><pre><code>hostname R-INFRA  
+  
+interface G0/0  
+no shutdown  
+  
+interface G0/0.30  
+encapsulation dot1Q 30  
+ip address 192.168.3.1 255.255.255.224  
+  
+interface G0/0.40  
+encapsulation dot1Q 40  
+ip address 192.168.3.33 255.255.255.248  
+  
+interface G0/0.50  
+encapsulation dot1Q 50  
+ip address 192.168.3.41 255.255.255.248  
+  
+interface G0/0.60  
+encapsulation dot1Q 60  
+ip address 192.168.3.49 255.255.255.240</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Lien vers routeur principal</span><span class="command-number">Extrait 15</span></div><pre><code>interface G0/1  
+ip address 192.168.3.2 255.255.255.252  
+no shutdown</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Route par défaut</span><span class="command-number">Extrait 16</span></div><pre><code>ip route 0.0.0.0 0.0.0.0 192.168.3.1
+</code></pre></article></div></details><div class="tp-image-gallery"><h3>Captures et schémas</h3><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/plan-adressage-reseau-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/plan-adressage-reseau-01.png" alt="Plan d’adressage et configuration réseau — Illustration 1 du TP" loading="lazy"></a><figcaption>Illustration 1 du TP</figcaption></figure></div></div>
+<details class="note-source" id="acl-reseau"><summary><span>Filtrage réseau avec ACL</span><small>98 ligne(s) technique(s) · 8 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>	en
+	conf t
+	interface gigabitEthernet 0/0/0
+	ip address 10.1.1.254 255.255.255.0
+	exit
+	interface gigabitEthernet 0/0/1
+	ip address 10.1.2.254 255.255.255.0
+	exit
+	interface gigabitEthernet Vlan 1
+	ip address 10.1.3.254 255.255.255.0
+	no shutdown
+	exit
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>en
+conf t
+access-list 1 deny 10.1.2.0 0.0.0.255  
+access-list 1 permit 10.1.3.0 0.0.0.255  
+interface gigabitEthernet 0/0/1  
+ip access-group 1 out
+exit
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>	en
+	conf t
+	interface gigabitEthernet 0/0/0
+	ip address 10.1.1.254 255.255.255.0
+	exit
+	interface gigabitEthernet 0/0/1
+	ip address 10.1.2.254 255.255.255.0
+	exit
+	interface gigabitEthernet Vlan 1
+	ip address 10.1.3.254 255.255.255.0
+	no shutdown
+	exit
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>	en
+	conf t
+	access-list 100 deny icmp 10.1.3.0 0.0.0.255 10.1.2.0 0.0.0.255
+	access-list 100 permit icmp 10.1.1.0 0.0.0.255 10.1.2.0 0.0.0.255
+	access-list 100 permit ip any any
+	exit
+	write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.12.2 255.255.255.252
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.2.254 255.255.255.0
+ip access-group Deny_webFtp in
+exit
+ip route 172.16.13.0 255.255.255.252 172.16.12.1
+ip route 172.16.3.0 255.255.255.0 172.16.12.1
+ip route 172.16.1.0 255.255.255.0 172.16.12.1
+exit
+write memory
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.1.254 255.255.255.0
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.12.1 255.255.255.252
+exit
+interface Vlan1
+ip address 172.16.13.1 255.255.255.252
+exit
+ip route 172.16.2.0 255.255.255.0 172.16.12.2
+ip route 172.16.3.0 255.255.255.0 172.16.13.2
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>en
+conf t
+interface GigabitEthernet0/0/0
+ip address 172.16.13.2 255.255.255.252
+exit
+interface GigabitEthernet0/0/1
+ip address 172.16.3.254 255.255.255.0
+ip access-group Deny_webFtp in
+exit
+ip route 172.16.12.0 255.255.255.252 172.16.13.1
+ip route 172.16.2.0 255.255.255.0 172.16.13.1
+ip route 172.16.1.0 255.255.255.0 172.16.13.1
+exit
+write memory</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>conf t
+ip access-list extended Deny_webFtp
+ deny tcp host 172.16.3.10 host 172.16.1.100 eq 80
+ deny tcp host 172.16.2.10 host 172.16.1.200 eq 21
+ permit ip any any
+exit
+interface GigabitEthernet0/0/1
+ip access-group Deny_webFtp in
+exit
+exit
+write memory</code></pre></article></div></details>
+<details class="note-source" id="routage-ospf"><summary><span>Routage dynamique OSPF</span><small>67 ligne(s) technique(s) · 16 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 0</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>conf t
+
+ip route 192.168.1.0 255.255.255.0 10.0.0.2
+ip route 192.168.2.0 255.255.255.0 10.0.0.2
+ip route 192.168.3.0 255.255.255.0 10.0.0.13
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 1</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>conf t
+ip route 192.168.0.0 255.255.255.0 10.0.0.1
+ip route 192.168.2.0 255.255.255.0 10.0.0.6
+ip route 192.168.3.0 255.255.255.0 10.0.0.6
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 2</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>conf t
+
+ip route 192.168.0.0 255.255.255.0 10.0.0.5
+ip route 192.168.1.0 255.255.255.0 10.0.0.5
+ip route 192.168.3.0 255.255.255.0 10.0.0.10
+
+end
+write mem
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 3</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>conf t
+
+ip route 192.168.0.0 255.255.255.0 10.0.0.14
+ip route 192.168.1.0 255.255.255.0 10.0.0.14
+ip route 192.168.2.0 255.255.255.0 10.0.0.9
+
+end
+write mem</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 0</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>interface loopback0  
+ip address 172.16.0.0 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 1</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>interface loopback0  
+ip address 172.16.0.1 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 2</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>interface loopback0  
+ip address 172.16.0.2 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur 3</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>interface loopback0  
+ip address 172.16.0.1 255.255.255.255</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3. Supprimer les routes statiques</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>no ip route {ip}</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R0</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>router ospf 1  
+router-id 1.1.1.1  
+  
+network 192.168.0.0 0.0.0.255 area 0  
+network 10.0.0.0 0.0.0.3 area 0  
+network 10.0.0.12 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.0 0.0.0.0 area 0
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R1</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>router ospf 1  
+router-id 2.2.2.2  
+  
+network 192.168.1.0 0.0.0.255 area 0  
+network 10.0.0.0 0.0.0.3 area 0  
+network 10.0.0.4 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.1 0.0.0.0 area 0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R2</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>router ospf 1  
+router-id 3.3.3.3  
+  
+network 192.168.2.0 0.0.0.255 area 0  
+network 10.0.0.4 0.0.0.3 area 0  
+network 10.0.0.8 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.2 0.0.0.0 area 0
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Routeur R3</span><span class="command-language">bash</span><span class="command-number">Extrait 13</span></div><pre><code>router ospf 1  
+router-id 4.4.4.4  
+  
+network 192.168.3.0 0.0.0.255 area 0  
+network 10.0.0.8 0.0.0.3 area 0  
+network 10.0.0.12 0.0.0.3 area 0  
+network 192.0.2.0 0.0.0.255 area 0  
+network 172.16.0.3 0.0.0.0 area 0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Voir voisins</span><span class="command-language">bash</span><span class="command-number">Extrait 14</span></div><pre><code>show ip ospf neighbor</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Voir la table de routage</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>show ip route</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">6. Questions</span><span class="command-language">bash</span><span class="command-number">Extrait 16</span></div><pre><code>router ospf 1  
+network 192.0.2.0 0.0.0.255 area 0  
+network LAN1 ...  
+network LAN2 ...</code></pre></article></div></details><div class="tp-image-gallery"><h3>Captures et schémas</h3><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-01.png" alt="Routage dynamique OSPF — Routeur 0" loading="lazy"></a><figcaption>Routeur 0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-02.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-02.png" alt="Routage dynamique OSPF — Routeur 1" loading="lazy"></a><figcaption>Routeur 1</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-03.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-03.png" alt="Routage dynamique OSPF — Routeur 2" loading="lazy"></a><figcaption>Routeur 2</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-04.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-04.png" alt="Routage dynamique OSPF — Routeur 3" loading="lazy"></a><figcaption>Routeur 3</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-05.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-05.png" alt="Routage dynamique OSPF — Routeur R0" loading="lazy"></a><figcaption>Routeur R0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-06.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-06.png" alt="Routage dynamique OSPF — Routeur R1" loading="lazy"></a><figcaption>Routeur R1</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-07.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-07.png" alt="Routage dynamique OSPF — Routeur R2" loading="lazy"></a><figcaption>Routeur R2</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/routage-ospf-08.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/routage-ospf-08.png" alt="Routage dynamique OSPF — Routeur R3" loading="lazy"></a><figcaption>Routeur R3</figcaption></figure></div></div>
+<details class="note-source" id="diagnostic-reseau"><summary><span>Diagnostic et dépannage réseau</span><small>26 ligne(s) technique(s) · 11 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>IP 192.168.1.10
+MASQUE 255.255.255.0
+PASSERELLE 192.168.1.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>IP 192.168.1.11
+MASQUE 255.255.255.0
+PASSERELLE 192.168.1.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>IP 192.168.3.10
+MASQUE 255.255.255.0
+PASSERELLE 192.168.3.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>IP 192.168.3.11
+MASQUE 255.255.255.0
+PASSERELLE 192.168.3.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>GigaEthernet0/0
+192.168.1.1 255.255.255.0 
+GigaEthernet0/1
+192.168.2.1 255.255.255.0 </code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Topologie du réseau</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>GigaEthernet0/0
+192.168.2.2 255.255.255.0 
+GigaEthernet0/1
+192.168.3.1 255.255.255.0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">On va se focus dans le réseau *192.168.1.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>no spanning-tree vlan 1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">On va se focus dans le réseau *192.168.1.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>spanning-tree vlan 1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Tests</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>ping 192.168.1.1 #passerelle
+ping 192.168.1.X # autre pc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>ip route 192.168.1.0 255.255.255.0 192.168.2.1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0*</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>ip route 192.168.3.0 255.255.255.0 192.168.2.2</code></pre></article></div></details><div class="tp-image-gallery"><h3>Captures et schémas</h3><div class="tp-image-grid"><figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-01.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-01.png" alt="Diagnostic et dépannage réseau — Topologie du réseau" loading="lazy"></a><figcaption>Topologie du réseau</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-02.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-02.png" alt="Diagnostic et dépannage réseau — Reconnaissance du problème" loading="lazy"></a><figcaption>Reconnaissance du problème</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-03.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-03.png" alt="Diagnostic et dépannage réseau — On va se focus dans le réseau *192.168.1.0 255.255.255.0" loading="lazy"></a><figcaption>On va se focus dans le réseau *192.168.1.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-04.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-04.png" alt="Diagnostic et dépannage réseau — On va se focus dans le réseau *192.168.1.0 255.255.255.0" loading="lazy"></a><figcaption>On va se focus dans le réseau *192.168.1.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-05.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-05.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-06.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-06.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-07.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-07.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure>
+<figure class="tp-figure"><a href="../assets/images/tp/diagnostic-reseau-08.png" target="_blank" rel="noopener noreferrer"><img src="../assets/images/tp/diagnostic-reseau-08.png" alt="Diagnostic et dépannage réseau — Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0" loading="lazy"></a><figcaption>Maintenant nous allons dépanner le réseau *192.168.3.0 255.255.255.0</figcaption></figure></div></div></section>
+  <!-- END GENERATED SOURCE COMMANDS -->
+  <p class="article-disclaimer">Les configurations et adresses précises du sujet ne sont pas publiées ; cette fiche présente la méthode de travail.</p><a class="next-link" href="web-nfs.html">TP suivant : serveur Web & NFS <span>→</span></a></article></main>
 <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer></body></html>

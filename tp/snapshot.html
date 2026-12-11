@@ -84,7 +84,60 @@ ssh backup-user@BACKUP_HOST 'cat /backup/srv-mc-SNAPSHOT.img' |
       <ul class="check-list"><li>Le volume source, le snapshot et la destination distante ont été vérifiés avec <code>lvs</code>, <code>findmnt</code> et les contrôles d’espace.</li><li>L’application a été sauvegardée ou arrêtée de manière cohérente au moment approprié.</li><li>Le service a repris son activité après la capture et la copie distante est complète.</li><li>La restauration a été testée dans un environnement isolé ; la présence d’un fichier image seule ne prouve pas qu’elle fonctionne.</li><li>Le snapshot local est supprimé uniquement après vérification de la copie externe, et les secrets SSH restent hors du dépôt.</li></ul>
     </section>
     <section class="article-section learning"><h2>Ce que j’en retiens</h2><p>Un snapshot est un point de cohérence pratique pour copier un volume, pas une sauvegarde indépendante. La fiabilité vient de l’ensemble : cohérence de l’application, capacité LVM surveillée, transfert chiffré, séparation des supports, journalisation et test réel de restauration.</p></section>
-    <p class="article-disclaimer">Guide pédagogique basé sur les notes du TP. Les adresses internes, comptes, clés privées, mots de passe et noms spécifiques à l’environnement d’origine ne sont pas publiés. Les commandes de restauration par blocs sont volontairement balisées comme destructives.</p>
+    <!-- BEGIN GENERATED SOURCE COMMANDS -->
+  <section class="article-section source-command-section"><h2>Commandes et configurations du TP</h2><p>Extraits techniques regroupés par thème ; les noms de personnes et informations d’accès ont été masqués.</p><details class="note-source" id="snapshot-sauvegarde"><summary><span>Snapshots LVM et sauvegarde/restauration</span><small>48 ligne(s) technique(s) · 27 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>ssh-keygen -t rsa -b 4096</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>dd if=/dev/debian-vg/sauvegarde status=progress | ssh root@10.4.X.X "dd of=/dev/debian-vg/srv-mc"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Extrait de code</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>lvcreate --name sauvegarde-$(date +%F-%H-%M) -L 2G -s /dev/debian-vg/srv-mc
+dd if=/dev/debian-vg/sauvegarde | ssh root@10.4.X.X "dd of=/dev/debian-vg/sauvegarde"
+ssh root@10.4.X.X "dd if=/dev.debian-vg/sauvegarde of=/dev/debian-vg/srv-mc"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🧊 1. Création du snapshot (à chaud)</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>lvcreate --name archive-$(date +%F-%H-%M) -L 64G -s /media</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">⛔ 2. Arrêt du service</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>systemctl stop minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">📦 3. Démontage du système de fichiers</span><span class="command-number">Extrait 06</span></div><pre><code>umount /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-language">Voir</span><span class="command-number">Extrait 07</span></div><pre><code>lsof /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-number">Extrait 08</span></div><pre><code>cd ..</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔁 4. Restauration du snapshot</span><span class="command-number">Extrait 09</span></div><pre><code>lvconvert --merge /dev/debian-vg/sauvegarde-2026-02-27-15-43</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔁 4. Restauration du snapshot</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>lvs</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔗 5. Remontage du système de fichiers</span><span class="command-language">bash</span><span class="command-number">Extrait 11</span></div><pre><code>mount /dev/debian-vg/srv-mc /srv/</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">▶️ 6. Redémarrage du service</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>systemctl start minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🛡️ Cohérence des données</span><span class="command-language">bash</span><span class="command-number">Extrait 13</span></div><pre><code>screen -S minecraft -X stuff "save-all\n"  
+screen -S minecraft -X stuff "save-off\n"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🛡️ Cohérence des données</span><span class="command-number">Extrait 14</span></div><pre><code>screen -S minecraft -X stuff "save-on\n"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Tips</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>journalctl -fu minecraft #affiche la console java de minecraft (lecture seule)</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🧹 Nettoyage des snapshots</span><span class="command-number">Extrait 16</span></div><pre><code>lvremove /dev/debian-vg/sauvegarde-XXXX</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2. Echange de clé ssh</span><span class="command-language">bash</span><span class="command-number">Extrait 17</span></div><pre><code>ssh-keygen -t ed25519</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV PROD</span><span class="command-language">bash</span><span class="command-number">Extrait 18</span></div><pre><code>allow-hotplug enp7s0
+iface enp7s0 inet static
+        address 192.168.0.1/24
+iface enp7s0 inet6 static
+        address fd0d::1/64</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV BACKUP</span><span class="command-language">bash</span><span class="command-number">Extrait 19</span></div><pre><code>allow-hotplug enp7s0
+iface enp7s0 inet static
+        address 192.168.0.2/24
+iface enp7s0 inet6 static
+        address fd0d::2/64</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">⛔ 2. Arrêt du service</span><span class="command-language">bash</span><span class="command-number">Extrait 20</span></div><pre><code>systemctl stop minecraft-alice.service</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">📦 3. Démontage du système de fichiers</span><span class="command-number">Extrait 21</span></div><pre><code>umount /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">🔎 Pourquoi ?</span><span class="command-language">Voir</span><span class="command-number">Extrait 22</span></div><pre><code>lsof /srv</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 23</span></div><pre><code>#!/bin/bash
+
+# variable
+backup="/dev/debian-vg/sauvegarde"
+present="/dev/debian-vg/srv-mc"
+
+# enleve l'ancien snapshot
+lvremove $backup -y 
+
+# créer le snapshot
+lvcreate --name sauvegarde -L 2G -s $present 
+# copie le snapshot à traver SSH 
+dd if=$backup status=progress |ssh root@192.168.0.2 "dd of=$present"
+ssh root@192.168.0.2 "cp "</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 24</span></div><pre><code>chmod 700 /opt/backup.sh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Script Complet</span><span class="command-language">bash</span><span class="command-number">Extrait 25</span></div><pre><code>crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">m h  dom mon dow   command</span><span class="command-language">bash</span><span class="command-number">Extrait 26</span></div><pre><code>*/7 * * * * /opt/backup.sh # Toute les 15 min</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">Activer l'interface enp7s0 SRV PROD</span><span class="command-number">Extrait 27</span></div><pre><code>systemctl restart networking</code></pre></article></div></details></section>
+  <!-- END GENERATED SOURCE COMMANDS -->
+  <p class="article-disclaimer">Guide pédagogique basé sur les notes du TP. Les adresses internes, comptes, clés privées, mots de passe et noms spécifiques à l’environnement d’origine ne sont pas publiés. Les commandes de restauration par blocs sont volontairement balisées comme destructives.</p>
     <a class="next-link" href="../travaux.html">Retour aux travaux pratiques <span>→</span></a>
   </article></main>
   <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer>

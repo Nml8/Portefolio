@@ -11,5 +11,124 @@
 <li><span class="step-number">05</span><div><h3>Protéger la chaîne de sauvegarde</h3><p>Séparer la production de la destination de sauvegarde. Utiliser un compte dédié à privilèges restreints, transférer les copies par un canal sécurisé et limiter les possibilités de modification depuis la production.</p></div></li>
 <li><span class="step-number">06</span><div><h3>Vérifier et surveiller</h3><p>Contrôler le résultat des transferts, l’accès aux journaux et les permissions de la destination. Tester périodiquement la restauration dans un environnement isolé : une copie non restaurable ne constitue pas une sauvegarde validée.</p></div></li></ol></section>
 <section class="article-section"><h2>Points de vigilance</h2><ul class="check-list"><li>Protéger les clés privées et ne jamais les intégrer au dépôt ni aux scripts publiés.</li><li>Les mécanismes d’immuabilité sont une défense en profondeur, pas un remplacement aux tests de restauration et aux copies indépendantes.</li><li>Les changements de sécurité doivent être testés avant application sur un service réel.</li></ul></section>
-<section class="article-section learning"><h2>Ce que j’en retiens</h2><p>La sécurité d’une sauvegarde dépend aussi de l’identité qui l’écrit, de la séparation des rôles et de la capacité à restaurer. Le moindre privilège, les mises à jour et la vérification régulière réduisent le risque sans se limiter à un seul outil.</p></section><p class="article-disclaimer">Fiche à visée pédagogique et défensive. Les mots de passe, clés, adresses et détails d’accès présents dans les notes d’origine ont été exclus.</p><a class="next-link" href="../travaux.html">Retour aux travaux pratiques <span>→</span></a></article></main>
+<section class="article-section learning"><h2>Ce que j’en retiens</h2><p>La sécurité d’une sauvegarde dépend aussi de l’identité qui l’écrit, de la séparation des rôles et de la capacité à restaurer. Le moindre privilège, les mises à jour et la vérification régulière réduisent le risque sans se limiter à un seul outil.</p></section><!-- BEGIN GENERATED SOURCE COMMANDS -->
+  <section class="article-section source-command-section"><h2>Commandes et configurations du TP</h2><p>Extraits techniques regroupés par thème ; les noms de personnes et informations d’accès ont été masqués.</p><details class="note-source" id="audit-durcissement-linux"><summary><span>Audit et durcissement Linux</span><small>115 ligne(s) technique(s) · 51 extrait(s)</small></summary><div class="note-source-content"><article class="source-code-block"><div class="source-code-meta"><span class="command-context">1 - Politique de mot de passe</span><span class="command-language">bash</span><span class="command-number">Extrait 01</span></div><pre><code>apt install libpam-pwquality</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1 - Politique de mot de passe</span><span class="command-language">bash</span><span class="command-number">Extrait 02</span></div><pre><code>minlen = 10  #Minimum de charactètes requis
+minclass = 4 #Dit qu'on veut et des chiffres, des charactères spéciaux, minuscule et majuscule
+maxrepeat = 2 #Maximum 2 charactère identique à la suite
+maxclassrepeat = 4 #Maximum 4 charactères du même type a la suite
+dictcheck = 1 #Vérifie dans un dictionnaire si le mdp est connu
+</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 03</span></div><pre><code>apt install openssh-server</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 04</span></div><pre><code>groupadd client</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 05</span></div><pre><code>id alice</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 06</span></div><pre><code>chown root:root /srv/mc
+chmod 755 /srv/mc</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 07</span></div><pre><code>chown root:root /srv/mc/alice
+chmod 755 /srv/mc/alice</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 08</span></div><pre><code>mkdir -p /srv/mc/alice/fichiers
+chown alice:alice /srv/mc/alice/fichiers</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 09</span></div><pre><code>Match User alice
+    ChrootDirectory /srv/mc/alice
+    ForceCommand internal-sftp
+    X11Forwarding no
+    PasswordAuthentication yes
+    AllowTcpForwarding no</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-language">bash</span><span class="command-number">Extrait 10</span></div><pre><code>sshd -t
+systemctl restart ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3 - Mise à jour</span><span class="command-number">Extrait 11</span></div><pre><code>apt update
+apt upgrade</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 12</span></div><pre><code>sudo apt-get install -y wget gnupg apt-transport-https
+#Ajout de la clé de signature du dépôt Trivy 
+wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | tee /usr/share/keyrings/trivy.gpg &gt; /dev/null
+# 3. Ajout du dépôt APT 
+echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
+# 4. Mise à jour et installation de Trivy 
+apt-get update 
+apt-get install -y trivy</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-number">Extrait 13</span></div><pre><code>sudo apt install fail2ban </code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 14</span></div><pre><code>[sshd] 
+enabled = true 
+port = ssh 
+backend = systemd # Indiquer explicitement à Fail2Ban de lire les logs directement depuis systemd
+
+# Paramètres restrictifs contre le brute force
+maxretry = 3 
+findtime = 10m 
+bantime = 1h</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4 - Installation de logiciel d'audit</span><span class="command-language">bash</span><span class="command-number">Extrait 15</span></div><pre><code>systemctl restart fail2ban
+systemctl enable fail2ban</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 16</span></div><pre><code>groupadd backupuser
+useradd -m -g backupuser -s /usr/sbin/nologin backupuser
+chown root:root /srv/
+mkdir /srv/sauvegardes
+chown backupuser:backupuser /srv/sauvegardes</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 17</span></div><pre><code>Match Group backupuser
+    ChrootDirectory /srv/
+    ForceCommand internal-sftp
+    X11Forwarding no
+    PasswordAuthentication no
+    PubkeyAuthentication yes
+    AllowTcpForwarding no</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 18</span></div><pre><code>ssh-keygen -t ed25519</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">shell</span><span class="command-number">Extrait 19</span></div><pre><code>mkdir -p /home/backupuser/.ssh
+echo "CLE_PUBLIQUE" &gt;&gt; /home/backupuser/.ssh/authorized_keys
+chown -R backupuser:backupuser /home/backupuser/.ssh
+chmod 700 /home/backupuser/.ssh 
+chmod 600 /home/backupuser/.ssh/authorized_keys</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 20</span></div><pre><code>backupHost="&lt;HOTE_LAB&gt;"
+backupUser="backupuser"
+pathFile="/sauvegardes/$id-$(date +%F-%H-%M).dd"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 21</span></div><pre><code>sudo crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">cron</span><span class="command-number">Extrait 22</span></div><pre><code>* * * * * /usr/bin/chattr \+i /srv/sauvegardes/*</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">5 - Sauvegarde</span><span class="command-language">bash</span><span class="command-number">Extrait 23</span></div><pre><code>nano test.py
+lsattr test.py # affichage de "-----i------" au bout d'une minute</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2 - Gestion des accès utilisateurs</span><span class="command-number">Extrait 24</span></div><pre><code>sudo systemctl restart ssh</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1. Installation</span><span class="command-language">bash</span><span class="command-number">Extrait 25</span></div><pre><code>sudo apt update
+sudo apt install rkhunter -y`</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.1. Installation</span><span class="command-language">bash</span><span class="command-number">Extrait 26</span></div><pre><code>wget https://sourceforge.net/projects/rkhunter/files/rkhunter/1.4.6/rkhunter-1.4.6.tar.gz
+tar -xzf rkhunter-1.4.6.tar.gz
+cd rkhunter-1.4.6
+sudo ./installer.sh --install</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 27</span></div><pre><code>sudo rkhunter --versioncheck</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 28</span></div><pre><code>sudo rkhunter --update</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-language">bash</span><span class="command-number">Extrait 29</span></div><pre><code>sudo rkhunter --propupd</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 30</span></div><pre><code>sudo rkhunter --checkall</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 31</span></div><pre><code>sudo rkhunter --check --sk</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 32</span></div><pre><code>sudo rkhunter --list</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.3. Utilisation</span><span class="command-language">bash</span><span class="command-number">Extrait 33</span></div><pre><code>sudo cat /var/log/rkhunter.log</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.4. Exemple</span><span class="command-language">bash</span><span class="command-number">Extrait 34</span></div><pre><code>[Commande destructive omise : permissions récursives sur la racine]</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.4. Exemple</span><span class="command-language">bash</span><span class="command-number">Extrait 35</span></div><pre><code>chmod: modification des droits de '/proc/fs/nfsd': Opération non permise
+chmod: modification des droits de '/proc/sys': Opération non permise
+chmod: modification des droits de '/proc/sys/abi': Opération non permise
+chmod: modification des droits de '/proc/sys/abi/vsyscall32': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_enabled': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_name': Opération non permise
+chmod: modification des droits de '/proc/sys/crypto/fips_version': Opération non permise
+chmod: modification des droits de '/proc/sys/debug': Opération non permise
+chmod: modification des droits de '/proc/sys/debug/exception-trace': Opération non permise
+chmod: modification des droits de '/proc/sys/debug/kprobes-optimization': Opération non permise
+chmod: modification des droits de '/proc/sys/dev': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/hpet': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/hpet/max-user-freq': Opération non permise
+chmod: modification des droits de '/proc/sys/dev/mac_hid': Opération non permise</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.5. Automatisation via CRON</span><span class="command-language">bash</span><span class="command-number">Extrait 36</span></div><pre><code>sudo crontab -e</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.5. Automatisation via CRON</span><span class="command-language">bash</span><span class="command-number">Extrait 37</span></div><pre><code>0 3 * * * /usr/bin/rkhunter --check --sk --report-warnings-only | mail -s "[rkhunter] Rapport quotidien - $(hostname)" admin@domaine.fr</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1.2. Comment il fonctionne ?</span><span class="command-number">Extrait 38</span></div><pre><code>ls</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">1.2. Comment il fonctionne ?</span><span class="command-number">Extrait 39</span></div><pre><code>netstat</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">2.1 C'est quoi ?</span><span class="command-number">Extrait 40</span></div><pre><code>RKHunter (Rootkit Hunter) est un outil open source, gratuit, disponible sous licence GPL. Créé en 2003 par Michael Boelen, il est aujourd'hui maintenu par la communauté et largement utilisé dans les environnements Linux professionnels.</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 41</span></div><pre><code>UPDATE_MIRRORS=1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 42</span></div><pre><code>DB_UPDATE=1</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 43</span></div><pre><code>ALLOWHIDDENDIR=/chemin/vers/repertoire</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 44</span></div><pre><code>ALLOWHIDDENFILE=/chemin/vers/fichier</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 45</span></div><pre><code>SCRIPTWHITELIST=/chemin/vers/script</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 46</span></div><pre><code>DISABLE_TESTS=&lt;liste_de_tests&gt;</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 47</span></div><pre><code>PORT_WHITELIST="22 80 443"</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 48</span></div><pre><code>ALLOW_SSH_ROOT_USER=0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">3.2. Première configuration</span><span class="command-number">Extrait 49</span></div><pre><code>ALLOW_SSH_PROT_V1=0</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.1. Conclusion</span><span class="command-number">Extrait 50</span></div><pre><code>Rkhunter est :</code></pre></article>
+<article class="source-code-block"><div class="source-code-meta"><span class="command-context">4.2.  RKHunter dans une stratégie de défense en profondeur</span><span class="command-number">Extrait 51</span></div><pre><code>RKHunter ne doit pas être utilisé seul. Il s'intègre dans une stratégie de sécurité multicouche :</code></pre></article></div></details></section>
+  <!-- END GENERATED SOURCE COMMANDS -->
+  <p class="article-disclaimer">Fiche à visée pédagogique et défensive. Les mots de passe, clés, adresses et détails d’accès présents dans les notes d’origine ont été exclus.</p><a class="next-link" href="../travaux.html">Retour aux travaux pratiques <span>→</span></a></article></main>
 <footer class="site-footer"><a class="footer-brand" href="../index.html">NM <span>Noa Moulaoui</span></a><p>Portfolio BTS SIO SISR · <span data-year></span></p><a href="#contenu">Retour en haut ↑</a></footer></body></html>
