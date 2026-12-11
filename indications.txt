@@ -1,0 +1,21 @@
+Notice portfolio
+Le portfolio, épreuve E5 du BTS SIO a pour objectif de valider les compétences du bloc B1 « Support et mise
+à disposition de services informatiques).
+Il doit être le reflet de votre présence en entreprise, de vos réalisation et de vos compétences acquises.
+Il prends la forme d’un site web sobre et lisible pouvant être présenté selon ce plan :
+Accueil
+- Présentation personnelle
+- Présentation de la formation et du centre de formation
+- Présentation de l’entreprise d’accueil
+- Historique bref, activité
+- Organigramme
+CV/Contact
+- Affichage du cv
+- Contacts, liens linkedin, github..
+Projets
+- liste de 4 à 6 projets réalisés de préférence en entreprise.
+Tableau des compétences E5
+- insertion du tableau de compétence standard E5
+- missions choisies pour être présentées
+Veille technologique
+- Point détaillé dans le module 18
