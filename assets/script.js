@@ -33,6 +33,10 @@ document.addEventListener("DOMContentLoaded", function () {
     var currentCards = [];
     var latestRequest = 0;
     var translationCache = Object.create(null);
+    var translationQueue = Promise.resolve();
+    var lastTranslationAt = 0;
+    var translationBlockedUntil = 0;
+    var translationRateLimited = false;
 
     var addText = function (parent, tag, className, value) {
       var element = document.createElement(tag);
@@ -42,35 +46,63 @@ document.addEventListener("DOMContentLoaded", function () {
       return element;
     };
 
-    var translateToFrench = function (text) {
+    var translateToFrench = function (text, requestId) {
       var sourceText = text.trim();
       if (Object.prototype.hasOwnProperty.call(translationCache, sourceText)) {
         return Promise.resolve(translationCache[sourceText]);
       }
 
-      var truncated = sourceText.length > 450;
+      var truncated = sourceText.length > 400;
       var query = new URLSearchParams({
-        q: sourceText.slice(0, 450),
+        q: sourceText.slice(0, 400),
         langpair: "en|fr"
       });
 
-      return fetch("https://api.mymemory.translated.net/get?" + query.toString())
-        .then(function (response) {
-          if (!response.ok) throw new Error("Réponse HTTP " + response.status);
-          return response.json();
-        })
-        .then(function (data) {
-          if (data.responseStatus !== 200 || !data.responseData || !data.responseData.translatedText) {
-            throw new Error(data.responseDetails || "La traduction n’est pas disponible.");
+      var queuedTranslation = translationQueue.then(function () {
+        if (requestId !== latestRequest) return null;
+        if (Date.now() < translationBlockedUntil) {
+          throw new Error("Le service de traduction est temporairement limité.");
+        }
+
+        var wait = Math.max(0, 1000 - (Date.now() - lastTranslationAt));
+        return new Promise(function (resolve) {
+          setTimeout(resolve, wait);
+        }).then(function () {
+          if (requestId !== latestRequest) return null;
+          if (Date.now() < translationBlockedUntil) {
+            throw new Error("Le service de traduction est temporairement limité.");
           }
-          var translatedText = data.responseData.translatedText.trim();
-          if (translatedText.toLowerCase() === sourceText.slice(0, 450).toLowerCase()) {
-            throw new Error("La source n’a pas fourni de traduction française.");
-          }
-          translatedText += truncated ? " … (résumé partiel)" : "";
-          translationCache[sourceText] = translatedText;
-          return translatedText;
+
+          translationRateLimited = false;
+          lastTranslationAt = Date.now();
+          return fetch("https://api.mymemory.translated.net/get?" + query.toString())
+            .then(function (response) {
+              if (response.status === 429) {
+                translationBlockedUntil = Date.now() + 5 * 60 * 1000;
+                translationRateLimited = true;
+                throw new Error("MyMemory a limité temporairement les demandes.");
+              }
+              if (!response.ok) throw new Error("Réponse HTTP " + response.status);
+              return response.json();
+            })
+            .then(function (data) {
+              if (data.responseStatus !== 200 || !data.responseData || !data.responseData.translatedText) {
+                throw new Error(data.responseDetails || "La traduction n’est pas disponible.");
+              }
+              var translatedText = data.responseData.translatedText.trim();
+              if (translatedText.toLowerCase() === sourceText.slice(0, 400).toLowerCase()) {
+                throw new Error("La source n’a pas fourni de traduction française.");
+              }
+              translatedText += truncated ? " … (résumé partiel)" : "";
+              translationCache[sourceText] = translatedText;
+              return translatedText;
+            });
         });
+      });
+
+      // Keep later translations moving; translateField reports each rejection in the page status.
+      translationQueue = queuedTranslation.catch(function () {});
+      return queuedTranslation;
     };
 
     var getSeverity = function (item) {
@@ -125,13 +157,13 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     };
 
-    var translateField = function (cveId, element, text, fallback, failures) {
-      return translateToFrench(text)
+    var translateField = function (element, text, fallback, failures, requestId) {
+      return translateToFrench(text, requestId)
         .then(function (translatedText) {
-          element.textContent = translatedText;
+          if (translatedText && requestId === latestRequest) element.textContent = translatedText;
         })
         .catch(function (error) {
-          console.error("Traduction indisponible pour " + cveId + ".", error);
+          if (requestId !== latestRequest) return;
           failures.count++;
           element.textContent = fallback;
         });
@@ -165,6 +197,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var loadCves = function () {
       var requestId = ++latestRequest;
+      if (Date.now() >= translationBlockedUntil) translationRateLimited = false;
       var query = new URLSearchParams({ limit: "12" });
       if (techFilter.value) query.set("tech", techFilter.value);
       if (severityFilter.value) query.set("severity", severityFilter.value);
@@ -207,11 +240,11 @@ document.addEventListener("DOMContentLoaded", function () {
             var displayText = summary.trim() || title;
             var titleElement = addText(details, "h3", "", "Traduction en cours…");
             translationPromises.push(translateField(
-              item.id || "CVE inconnue",
               titleElement,
               displayText,
               "Intitulé français momentanément indisponible.",
-              translationFailures
+              translationFailures,
+              requestId
             ));
 
             var meta = document.createElement("div");
@@ -288,6 +321,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (translationFailures.count) {
               feedStatus.textContent += " " + translationFailures.count +
                 " traduction(s) indisponible(s) ; aucun texte anglais n’est affiché.";
+            }
+            if (translationRateLimited) {
+              feedStatus.textContent += " Le débit du service de traduction est limité ; réessayez dans quelques minutes.";
             }
           });
         })
